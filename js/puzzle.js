@@ -65,6 +65,11 @@ export class Puzzle {
     this.layer.innerHTML = ''; this.scroll.querySelectorAll('.pc').forEach(x => x.remove()); this.scroll.scrollTop = 0;
     this.sec.classList.remove('done');
     this.onMove = e => this.pmove(e); this.onUp = e => this.pup(e);
+    // Leiste scrollt die App selbst (nicht Safari), damit Scrollen und Herausziehen sauber getrennt sind
+    this.onTrayDown = e => { if (e.target === this.scroll || e.target === this.space) this.halte(null, e); };
+    this.onWheel = e => { e.preventDefault(); this.scroll.scrollTop += e.deltaY; };
+    this.scroll.addEventListener('pointerdown', this.onTrayDown);
+    this.scroll.addEventListener('wheel', this.onWheel, { passive: false });
     window.addEventListener('pointermove', this.onMove);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onUp);
@@ -76,6 +81,9 @@ export class Puzzle {
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onUp);
+    this.scroll.removeEventListener('pointerdown', this.onTrayDown);
+    this.scroll.removeEventListener('wheel', this.onWheel);
+    cancelAnimationFrame(this.swing); clearTimeout(this.holdT);
     clearTimeout(this.hintT); this.glow.classList.remove('on'); this.sec.classList.remove('done');
     this.layer.innerHTML = ''; this.scroll.querySelectorAll('.pc').forEach(x => x.remove());
   }
@@ -190,14 +198,25 @@ export class Puzzle {
   }
 
   // ---------- Ziehen ----------
-  // In der Leiste: senkrecht wischen = scrollen (macht Safari), seitlich ziehen = Teil nehmen. Maus: jede Bewegung nimmt.
+  // In der Leiste: Teil kurz festhalten ODER eher seitlich als senkrecht ziehen = Teil nehmen; deutlich senkrecht wischen = scrollen.
   bind(p) {
     p.el.addEventListener('pointerdown', e => {
       if (p.placed || this.drag || this.pend || this.done) return;
       this.cb.touch && this.cb.touch();
-      if (p.tray) { this.pend = { p, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' }; if (this.pend.mouse) e.preventDefault(); return; }
-      e.preventDefault(); this.start(p, e);
+      e.preventDefault();
+      if (p.tray) { this.halte(p, e); return; }
+      this.start(p, e);
     });
+  }
+  halte(p, e) {
+    if (this.drag || this.pend || this.done) return;
+    cancelAnimationFrame(this.swing);
+    this.pend = { p, id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, top: this.scroll.scrollTop,
+      mouse: e.pointerType === 'mouse', scroll: false, v: 0, t: performance.now() };
+    clearTimeout(this.holdT);
+    if (p) this.holdT = setTimeout(() => {
+      const q = this.pend; if (q && q.p === p && !q.scroll) this.start(p, { clientX: q.lx, clientY: q.ly, pointerId: q.id });
+    }, 230);
   }
   start(p, e) {
     this.pend = null; this.drag = { p };
@@ -216,16 +235,29 @@ export class Puzzle {
     this.place(p);
   }
   pmove(e) {
-    if (this.pend) {
-      const dx = e.clientX - this.pend.x, dy = e.clientY - this.pend.y;
-      if (this.pend.mouse ? Math.hypot(dx, dy) > 4 : (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1)) this.start(this.pend.p, e);
-      else if (!this.pend.mouse && Math.abs(dy) > 10) this.pend = null;
+    const q = this.pend;
+    if (q) {
+      if (e.pointerId !== q.id) return;
+      const dx = e.clientX - q.x, dy = e.clientY - q.y, now = performance.now();
+      if (q.scroll) {
+        this.scroll.scrollTop = q.top - dy;
+        q.v = 0.8 * q.v + 0.2 * ((q.ly - e.clientY) / Math.max(1, now - q.t)); q.t = now;
+      } else if (q.p && (q.mouse ? Math.hypot(dx, dy) > 4 : (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy) * 0.6))) {
+        clearTimeout(this.holdT); this.start(q.p, e); return;
+      } else if (Math.abs(dy) > 9) { q.scroll = true; clearTimeout(this.holdT); q.y = e.clientY; q.top = this.scroll.scrollTop; q.t = now; }
+      q.lx = e.clientX; q.ly = e.clientY;
       return;
     }
     if (this.drag) this.moveTo(e);
   }
   pup(e) {
-    this.pend = null;
+    clearTimeout(this.holdT);
+    const pq = this.pend; this.pend = null;
+    if (pq && pq.scroll && Math.abs(pq.v) > 0.05) {   // Schwung nach dem Wischen
+      let v = pq.v * 16;
+      const go = () => { this.scroll.scrollTop += v; v *= 0.94; if (Math.abs(v) > 0.4) this.swing = requestAnimationFrame(go); };
+      this.swing = requestAnimationFrame(go);
+    }
     if (!this.drag) return;
     const p = this.drag.p, q = this.ptr(e), G = this.G; this.drag = null;
     p.el.classList.remove('drag');

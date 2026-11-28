@@ -73,13 +73,13 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 .prog i{display:block;height:100%;width:0;background:var(--go);border-radius:1cqw;transition:width .4s}
 #board{position:absolute;border-radius:.4cqw;box-shadow:0 0 0 .5cqw #fff,var(--sh);background:#fff;transition:opacity .25s}
 #tray{position:absolute;border-radius:1.6cqw;background:var(--card);box-shadow:var(--sh);transition:opacity .4s}
-#trayScroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+#trayScroll{position:absolute;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 1.4cqh,#000 calc(100% - 3cqh),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 1.4cqh,#000 calc(100% - 3cqh),transparent 100%)}
 #trayScroll::-webkit-scrollbar{display:none}
 #traySpace{width:1px}
 #layer{position:absolute;inset:0;pointer-events:none}
 .pc{position:absolute;left:0;top:0;transform-origin:50% 50%;pointer-events:auto;transition:transform .25s;filter:drop-shadow(0 .2cqw .3cqw rgba(31,42,54,.28));will-change:transform}
-#trayScroll .pc{touch-action:pan-y}
+#trayScroll .pc{touch-action:none}
 .pc.drag{transition:none;scale:1.06;filter:drop-shadow(0 1.2cqw 1.4cqw rgba(31,42,54,.32))}
 .pc.snapin{transition:transform .26s cubic-bezier(.3,1.55,.55,1)}
 .pc.flash{animation:snapf .6s ease-out}

@@ -7,12 +7,13 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [12, 24, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.5.0';
+window.APP_VERSION = '0.6.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
-const S = Object.assign({ settings: { name: '', ghost: true, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
+const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
 function lade() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function sichern() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* voll oder gesperrt: weiter ohne */ } }
+if (!S.ohneGeist) { S.settings.ghost = false; S.ohneGeist = 1; }   // blasses Hintergrundbild ab 0.6 aus
 tonAn(S.settings.sound);
 
 let K = { kategorien: [], bilder: [] };
@@ -219,7 +220,8 @@ $('#pOffline').addEventListener('click', async e => {
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
 $('#pGhost').addEventListener('change', e => { S.settings.ghost = e.target.checked; sichern(); if (puzzle) puzzle.setGhost(S.settings.ghost); });
-$('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; tonAn(S.settings.sound); sichern(); });
+$('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; if (!S.ohneGeist) { S.settings.ghost = false; S.ohneGeist = 1; }   // blasses Hintergrundbild ab 0.6 aus
+tonAn(S.settings.sound); sichern(); });
 
 // ---------- Start der App ----------
 (async function () {
