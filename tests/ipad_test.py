@@ -40,7 +40,7 @@ def hold(page, sel, ms=2400):
 with sync_playwright() as pw:
     dev = pw.devices["iPad Pro 11 landscape"]
     browser = pw.webkit.launch()
-    ctx = browser.new_context(**dev)
+    ctx = browser.new_context(**dev, reduced_motion="reduce")   # Übergänge aus; eigener Test unten
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
@@ -66,14 +66,14 @@ with sync_playwright() as pw:
 
     # Bild -> Teile wählen
     page.tap("#feed .tile:nth-child(2)"); page.wait_for_timeout(250)
-    check("Teile wählen: 5 Stufen mit Zahl", page.evaluate("[...document.querySelectorAll('#selOpts .pz b')].map(e => e.textContent).join()") == "12,24,48,96,150")
+    check("Teile wählen: 5 Stufen mit Zahl", page.evaluate("[...document.querySelectorAll('#selOpts .pz b')].map(e => e.textContent).join()") == "24,35,48,96,150")
     page.tap("#selOpts .pz:nth-child(3)"); page.wait_for_timeout(250)
     px = page.evaluate("""() => { const c = document.getElementById('selGrid'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; }""")
     check("Teile wählen: Raster auf dem Bild", px > 1000 and page.is_visible("#s-select") and page.is_visible("#selOpts .pz.on"), f"{px} Pixel, 48er gewählt")
     page.screenshot(path=str(OUT / "a2_teile.png"))
 
     # 24 Teile, 3 legen, nach Hause, weiterpuzzeln
-    page.tap("#selOpts .pz:nth-child(2)"); page.tap("#bGo"); page.wait_for_timeout(600)
+    page.tap("#selOpts .pz:nth-child(1)"); page.tap("#bGo"); page.wait_for_timeout(600)
     check("Puzzle mit 24 Teilen", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24)
     solve(page, 3)
     check("3 Teile eingerastet", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     # Mehrfachtippen auf Start erzeugt nur ein Puzzle
     page.tap("#feed .tile:nth-child(5)"); page.wait_for_timeout(200); page.tap("#selOpts .pz:nth-child(1)")
     page.evaluate("() => { const b = document.getElementById('bGo'); b.click(); b.click(); b.click(); }"); page.wait_for_timeout(1200)
-    check("Dreifach-Tipp: genau ein Puzzle", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 12)
+    check("Dreifach-Tipp: genau ein Puzzle", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24)
     page.tap("#bHome"); page.wait_for_timeout(200)
 
     # 150 Teile: Aufbauzeit
@@ -163,6 +163,22 @@ with sync_playwright() as pw:
     check("Hochformat: Dreh-Hinweis", page.is_visible("#rotate"))
     page.set_viewport_size({"width": 1194, "height": 834})
 
+    # Übergänge mit Bewegung: Kachel -> Auswahl -> Brett -> Teile in die Leiste, danach bedienbar
+    c2 = browser.new_context(**dev); p2 = c2.new_page()
+    p2.on("pageerror", lambda e: errors.append("pageerror (Übergang): " + str(e)))
+    p2.goto(BASE, wait_until="networkidle"); p2.wait_for_timeout(300)
+    p2.tap("#feed .tile.today"); p2.wait_for_timeout(120)
+    check("Übergang: Kachel fliegt zur Auswahl", p2.evaluate("document.querySelectorAll('.klon').length") == 1)
+    p2.wait_for_timeout(700)
+    check("Übergang: danach Auswahl sauber", p2.evaluate("!document.querySelector('.klon') && document.getElementById('s-start').hidden && getComputedStyle(document.getElementById('selImg')).opacity === '1'"))
+    p2.evaluate("document.querySelector('#selOpts .pz:nth-child(2)').click()"); p2.wait_for_timeout(100); p2.tap("#bGo"); p2.wait_for_timeout(700)
+    check("Übergang: 35 Teile, Einstieg läuft", p2.evaluate("document.querySelectorAll('#s-puzzle .pc').length === 35 && document.getElementById('s-puzzle').classList.contains('intro')"))
+    p2.wait_for_timeout(2600)
+    check("Übergang: fertig, Teile in der Leiste, bedienbar", p2.evaluate("""!document.getElementById('s-puzzle').classList.contains('intro') && !document.querySelector('.klon')
+        && document.getElementById('s-select').hidden && document.querySelectorAll('#trayScroll .pc').length === 35
+        && [...document.querySelectorAll('#trayScroll .pc')].every(e => e.style.visibility === '' && e.getAnimations().length === 0)"""))
+    p2.tap("#bHome"); p2.wait_for_timeout(200)
+    check("Übergang: zurück zum Start ohne Reste", p2.evaluate("!document.querySelector('.klon') && !document.getElementById('s-start').hidden"))
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 

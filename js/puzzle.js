@@ -22,7 +22,7 @@ function nase(R) {
 }
 
 // Raster zur Teilezahl (Bild wird passend zugeschnitten)
-export const GRIDS = { 12: [4, 3], 24: [6, 4], 48: [8, 6], 96: [12, 8], 150: [15, 10] };
+export const GRIDS = { 12: [4, 3], 24: [6, 4], 35: [7, 5], 48: [8, 6], 96: [12, 8], 150: [15, 10] };   // 12 nur noch für alte Spielstände
 
 export class Puzzle {
   constructor(o) {
@@ -55,6 +55,7 @@ export class Puzzle {
     }
     this.order = this.pieces.slice();
     for (let k = this.order.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [this.order[k], this.order[j]] = [this.order[j], this.order[k]]; }
+    this.order.sort((a, b) => b.edge - a.edge);   // Randteile zuerst in der Leiste, sonst gemischt
     if (o.saved) {
       (o.saved.placed || []).forEach((v, i) => { const p = this.pieces[i]; if (v && p) { p.placed = true; p.tray = false; p.el.classList.add('placed'); p.el.style.zIndex = 1; } });
       Object.entries(o.saved.loose || {}).forEach(([i, xy]) => { const p = this.pieces[i]; if (p && !p.placed) { p.tray = false; p.fx = xy[0]; p.fy = xy[1]; } });
@@ -77,6 +78,7 @@ export class Puzzle {
     window.removeEventListener('pointercancel', this.onUp);
     clearTimeout(this.holdT);
     clearTimeout(this.hintT); this.glow.classList.remove('on'); this.sec.classList.remove('done');
+    this.introEnde && this.introEnde();
     this.layer.innerHTML = ''; this.scroll.querySelectorAll('.pc').forEach(x => x.remove());
   }
 
@@ -84,14 +86,16 @@ export class Puzzle {
   layout() {
     const W = this.sec.clientWidth, H = this.sec.clientHeight, u = W / 100, v = H / 100;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const tray = { x: 84 * u, y: 14 * v, w: 14 * u, h: 84 * v };
+    // Leiste je Stufe: bis 35 Teile eine Spalte mit großen Teilen, ab 48 zwei Spalten
+    const zwei = this.cols * this.rows >= 48, tw = (zwei ? 17 : 15) * u;
+    const tray = { x: W - 2 * u - tw, y: 14 * v, w: tw, h: 84 * v };
     const area = { x: 2 * u, y: 14 * v, w: tray.x - 4 * u, h: 84 * v };
     const s = Math.min(area.w / this.cols, area.h / this.rows);
     const bw = s * this.cols, bh = s * this.rows;
     const bx = area.x + (area.w - bw) / 2, by = area.y + (area.h - bh) / 2;
     const m = s * MR, F = s + 2 * m;
-    const ts = Math.min(tray.w * 0.86 / F, 1.3);
-    const tcols = Math.max(1, Math.floor(tray.w / (F * ts * 0.95)));
+    const tcols = zwei ? 2 : 1;
+    const ts = Math.min(tray.w / tcols * (zwei ? 0.98 : 0.86) / F, 1.3);
     const slotH = F * ts * 0.86;
     this.G = { W, H, u, v, dpr, tray, s, bw, bh, bx, by, m, F, ts, tcols, slotH, colW: tray.w / tcols };
 
@@ -118,6 +122,14 @@ export class Puzzle {
     const c = this.boardEl.getContext('2d');
     c.clearRect(0, 0, this.boardEl.width, this.boardEl.height);
     if (alpha > 0) { c.globalAlpha = alpha; c.drawImage(this.off, 0, 0); c.globalAlpha = 1; }
+    if (alpha >= 1) return;
+    // feine Teilumrisse in der Mulde: zeigen, wo etwas hingehört (bei wenigen Teilen etwas deutlicher)
+    const { s, m, dpr, bw, bh } = this.G;
+    c.save(); c.lineJoin = 'round'; c.lineWidth = Math.max(1, s * .012);
+    c.strokeStyle = `rgba(31,42,54,${this.pieces.length <= 35 ? .13 : .09})`;
+    for (const p of this.pieces) { c.setTransform(dpr, 0, 0, dpr, (p.c * s - m) * dpr, (p.r * s - m) * dpr); c.stroke(new Path2D(this.path(p))); }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineWidth = Math.max(1.5, s * .02); c.strokeStyle = 'rgba(31,42,54,.16)'; c.strokeRect(0, 0, bw, bh);
+    c.restore();
   }
 
   path(p) {
@@ -162,6 +174,40 @@ export class Puzzle {
     ctx.translate(-b * 1.2, -b * 1.2); ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.stroke(path);
     ctx.restore();
     ctx.lineWidth = Math.max(.5, s * .004); ctx.strokeStyle = 'rgba(30,25,20,.3)'; ctx.stroke(path);
+  }
+
+  // ---------- Einstieg: Bild fliegt aufs Brett, zerfällt, Teile gleiten in die Leiste ----------
+  // k: Bild-Kopie (fixed), die schon an der Startstelle liegt; ohne k blendet das Brett nur kurz ein.
+  intro(k) {
+    const G = this.G, sb = this.sec.getBoundingClientRect(), ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (ruhig || !G) { k && k.remove(); return; }
+    const ziel = { left: sb.left + G.bx + 'px', top: sb.top + G.by + 'px', width: G.bw + 'px', height: G.bh + 'px', borderRadius: '.6cqw' };
+    if (!k) { k = document.createElement('div'); k.className = 'klon'; Object.assign(k.style, ziel, { backgroundImage: `url("${this.img.src}")` }); document.body.appendChild(k); }
+    const FLUG = k.style.left === ziel.left ? 0 : 520, ab = FLUG + 120;
+    this.sec.classList.add('intro');
+    const anims = [];
+    if (FLUG) anims.push(k.animate([{ left: k.style.left, top: k.style.top, width: k.style.width, height: k.style.height, borderRadius: k.style.borderRadius }, ziel],
+      { duration: FLUG, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }));
+    anims.push(k.animate([{ opacity: 1 }, { opacity: 0 }], { delay: FLUG + 60, duration: 120, fill: 'forwards' }));
+    // nur die Teile fliegen, die in der Leiste gleich zu sehen sind; der Rest erscheint am Ende unten in der Leiste
+    const sicht = Math.floor(G.tray.h / G.slotH) * G.tcols, versteckt = [];
+    let n = 0;
+    for (const p of this.order) {
+      if (!p.tray || p.slot < 0) continue;
+      if (p.slot >= sicht) { p.el.style.visibility = 'hidden'; versteckt.push(p); continue; }
+      const [tx, ty] = this.target(p);
+      const start = `translate3d(${tx - G.F / 2 - G.tray.x}px,${ty - G.F / 2 - G.tray.y + this.scroll.scrollTop}px,0) scale(1)`;
+      anims.push(p.el.animate([{ transform: start }, { transform: p.el.style.transform }],
+        { delay: ab + n * 32, duration: 620, easing: 'cubic-bezier(.34,1.25,.64,1)', fill: 'backwards' }));
+      n++;
+    }
+    const ende = this.introEnde = () => {
+      clearTimeout(this.introT); this.introEnde = null;
+      anims.forEach(a => a.cancel()); k.remove();
+      versteckt.forEach(p => { p.el.style.visibility = ''; });
+      this.sec.classList.remove('intro');
+    };
+    this.introT = setTimeout(ende, ab + n * 32 + 640);
   }
 
   // ---------- Leiste ----------

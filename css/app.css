@@ -85,14 +85,20 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 /* PUZZLE */
 .prog{position:absolute;left:12cqw;top:6.4cqh;width:22cqw;height:.9cqw;border-radius:1cqw;background:#E4E1DA;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--go);border-radius:1cqw;transition:width .4s}
-#board{position:absolute;border-radius:.4cqw;box-shadow:0 0 0 .5cqw #fff,var(--sh);background:#fff;transition:opacity .25s}
-#tray{position:absolute;border-radius:1.6cqw;background:var(--card);box-shadow:var(--sh);transition:opacity .4s}
+/* Brett als Mulde: leicht getönt und vertieft, weißer Rahmen, außen ruhig */
+#board{position:absolute;border-radius:.6cqw;background:#E4E9EF;box-shadow:inset 0 .25cqw .7cqw rgba(31,42,54,.22),inset 0 0 0 1px rgba(31,42,54,.08),0 0 0 .8cqw #fff,0 .5cqw 1.6cqw .6cqw rgba(31,42,54,.10);transition:opacity .25s}
+#tray{position:absolute;border-radius:1.6cqw;background:#EAEEF2;box-shadow:inset 0 .2cqw .6cqw rgba(31,42,54,.16);transition:opacity .4s}
 #trayScroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 1.4cqh,#000 calc(100% - 3cqh),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 1.4cqh,#000 calc(100% - 3cqh),transparent 100%)}
 #trayScroll::-webkit-scrollbar{display:none}
 #traySpace{width:1px}
 #layer{position:absolute;inset:0;pointer-events:none;z-index:4}
-#s-puzzle.laedt #board{background:linear-gradient(100deg,#fff 30%,#F0EEE9 50%,#fff 70%) 0 0/300% 100%;animation:laedt 1.2s linear infinite}
+#s-puzzle.laedt #board{background:linear-gradient(100deg,#E4E9EF 30%,#F0F3F6 50%,#E4E9EF 70%) 0 0/300% 100%;animation:laedt 1.2s linear infinite}
+/* Übergänge: Bild-Kopie fliegt zwischen den Bildschirmen; beim Einstieg dürfen Teile aus der Leiste herausragen */
+.klon{position:fixed;z-index:45;background-size:cover;background-position:center;pointer-events:none;box-shadow:0 1.2cqw 3cqw rgba(31,42,54,.22)}
+#s-puzzle.intro #tray,#s-puzzle.intro #layer,#s-puzzle.intro #trayScroll{pointer-events:none}
+#s-puzzle.intro #tray,#s-puzzle.intro #trayScroll{overflow:visible;-webkit-mask-image:none;mask-image:none}
+#s-start,#s-select,#s-puzzle,#s-album{background:var(--bg)}
 @keyframes laedt{to{background-position:-150% 0}}
 .pc{position:absolute;left:0;top:0;transform-origin:50% 50%;pointer-events:auto;transition:transform .25s;filter:drop-shadow(0 .2cqw .3cqw rgba(31,42,54,.28));will-change:transform}
 #trayScroll .pc{touch-action:pan-y}
