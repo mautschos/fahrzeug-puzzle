@@ -36,13 +36,13 @@
  ],
  "bilder": [
   {
-   "id": "feuerwehr-01",
+   "id": "feuerwehr-12",
    "kat": "feuerwehr",
    "name": "Feuerwehrauto",
-   "datei": "bilder/feuerwehr-01.jpg",
-   "klein": "bilder/klein/feuerwehr-01.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:CH_Fire_engine_Berne.jpg",
-   "urheber": "Daniel Schwen",
+   "datei": "bilder/feuerwehr-12.jpg",
+   "klein": "bilder/klein/feuerwehr-12.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:AC-130_fire_engine_-_1.jpg",
+   "urheber": "Alexander Novikov",
    "lizenz": "CC BY-SA 4.0"
   },
   {
@@ -56,14 +56,14 @@
    "lizenz": "CC BY-SA 3.0"
   },
   {
-   "id": "feuerwehr-03",
+   "id": "feuerwehr-13",
    "kat": "feuerwehr",
-   "name": "Amerikanisches Feuerwehrauto",
-   "datei": "bilder/feuerwehr-03.jpg",
-   "klein": "bilder/klein/feuerwehr-03.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Mack_Truck_FDNY_Engine_2_at_Pulaski_Day_Parade,_20231001_1350_1169.jpg",
-   "urheber": "Jakub Hałun",
-   "lizenz": "CC BY 4.0"
+   "name": "Altes Feuerwehrauto",
+   "datei": "bilder/feuerwehr-13.jpg",
+   "klein": "bilder/klein/feuerwehr-13.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:P%C3%B6rtschach_Karlstra%C3%9Fe_Freiwillige_Feuerwehr_museales_L%C3%B6schfahrzeug_LF_8_26082017_0551.jpg",
+   "urheber": "Johann Jaritz",
+   "lizenz": "CC BY-SA 4.0"
   },
   {
    "id": "feuerwehr-04",
@@ -126,43 +126,44 @@
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "feuerwehr-10",
+   "id": "feuerwehr-14",
    "kat": "feuerwehr",
-   "name": "Oldtimer-Feuerwehr",
-   "datei": "bilder/feuerwehr-10.jpg",
-   "klein": "bilder/klein/feuerwehr-10.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Toyopet_Truck_fire_engine.jpg",
-   "urheber": "TTTNIS",
-   "lizenz": "CC0"
+   "name": "Löschfahrzeug",
+   "datei": "bilder/feuerwehr-14.jpg",
+   "klein": "bilder/klein/feuerwehr-14.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Former_Magirus-Deutz_170D11_fire_engine_in_Bavaria.JPG",
+   "urheber": "High Contrast",
+   "lizenz": "CC BY 3.0 de"
   },
   {
-   "id": "feuerwehr-zeichnung",
+   "id": "feuerwehr-11",
    "kat": "feuerwehr",
-   "name": "Feuerwehrauto",
-   "datei": "bilder/feuerwehr-zeichnung.jpg",
-   "klein": "bilder/klein/feuerwehr-zeichnung.jpg",
-   "quelle": "eigene Zeichnung",
-   "lizenz": "frei"
-  },
-  {
-   "id": "autos-01",
-   "kat": "autos",
-   "name": "Rennwagen",
-   "datei": "bilder/autos-01.jpg",
-   "klein": "bilder/klein/autos-01.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:DTM_car_mercedes2006_Alesi.jpg",
-   "urheber": "user:AngMoKio",
-   "lizenz": "CC BY-SA 2.5"
-  },
-  {
-   "id": "autos-02",
-   "kat": "autos",
-   "name": "Gelber Sportwagen",
-   "datei": "bilder/autos-02.jpg",
-   "klein": "bilder/klein/autos-02.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Lamborghini_Super_Trofeo_22_2010_amk.JPG",
-   "urheber": "AngMoKio",
+   "name": "Waldbrand-Löschwagen",
+   "datei": "bilder/feuerwehr-11.jpg",
+   "klein": "bilder/klein/feuerwehr-11.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Fire_engine_-_Iveco_-_National_Park_Vesuvius_-_Campania_-_Italy_-_July_9th_2013.jpg",
+   "urheber": "Norbert Nagel",
    "lizenz": "CC BY-SA 3.0"
+  },
+  {
+   "id": "autos-21",
+   "kat": "autos",
+   "name": "Kabinenroller",
+   "datei": "bilder/autos-21.jpg",
+   "klein": "bilder/klein/autos-21.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Heinkel_Kabine,_Bj._1957_(2016-07-02_Sp).JPG",
+   "urheber": "Lothar Spurzem",
+   "lizenz": "CC BY-SA 2.0 de"
+  },
+  {
+   "id": "autos-22",
+   "kat": "autos",
+   "name": "Oldtimer",
+   "datei": "bilder/autos-22.jpg",
+   "klein": "bilder/klein/autos-22.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Stoewer_Arkona,_Bj._1940_(5)_2009-10-13.jpg",
+   "urheber": "Spurzem - Lothar Spurzem",
+   "lizenz": "CC BY-SA 2.0 de"
   },
   {
    "id": "autos-03",
@@ -185,13 +186,13 @@
    "lizenz": "CC BY-SA 3.0"
   },
   {
-   "id": "autos-05",
+   "id": "autos-23",
    "kat": "autos",
-   "name": "Grüner Mini",
-   "datei": "bilder/autos-05.jpg",
-   "klein": "bilder/klein/autos-05.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Kirchspiel,_BMW_Mini_--_2016_--_5065-71.jpg",
-   "urheber": "Dietmar Rabich",
+   "name": "Straßenkreuzer",
+   "datei": "bilder/autos-23.jpg",
+   "klein": "bilder/klein/autos-23.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Chrysler_300_1963_5311466.jpg",
+   "urheber": "Ermell",
    "lizenz": "CC BY-SA 4.0"
   },
   {
@@ -243,6 +244,106 @@
    "quelle": "https://commons.wikimedia.org/wiki/File:Genting-Highlands_Malaysia_VW-Beetle-01.jpg",
    "urheber": "CEphoto, Uwe Aranas",
    "lizenz": "CC BY-SA 3.0"
+  },
+  {
+   "id": "autos-11",
+   "kat": "autos",
+   "name": "Rennporsche",
+   "datei": "bilder/autos-11.jpg",
+   "klein": "bilder/klein/autos-11.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Porsche_911_Carrera_RSR,_Bj._1974_(2011-08-13_Sp).JPG",
+   "urheber": "Lothar Spurzem",
+   "lizenz": "CC BY-SA 2.0 de"
+  },
+  {
+   "id": "autos-12",
+   "kat": "autos",
+   "name": "Blauer Sportwagen",
+   "datei": "bilder/autos-12.jpg",
+   "klein": "bilder/klein/autos-12.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_Touring,_IAA_2017,_Frankfurt_(1Y7A2766).jpg",
+   "urheber": "Matti Blume",
+   "lizenz": "CC BY-SA 4.0"
+  },
+  {
+   "id": "autos-13",
+   "kat": "autos",
+   "name": "Roter Rennporsche",
+   "datei": "bilder/autos-13.jpg",
+   "klein": "bilder/klein/autos-13.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Porsche_911-20180520-RM-150013.jpg",
+   "urheber": "Ermell",
+   "lizenz": "CC BY-SA 4.0"
+  },
+  {
+   "id": "autos-14",
+   "kat": "autos",
+   "name": "Formel-1-Wagen",
+   "datei": "bilder/autos-14.jpg",
+   "klein": "bilder/klein/autos-14.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:070616_Ferrari_F1_2007_01.JPG",
+   "urheber": "Xavigivax",
+   "lizenz": "CC BY-SA 3.0"
+  },
+  {
+   "id": "autos-15",
+   "kat": "autos",
+   "name": "Roter Rennwagen",
+   "datei": "bilder/autos-15.jpg",
+   "klein": "bilder/klein/autos-15.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Ferrari_641_F1_Mansell_noBG.jpg",
+   "urheber": "Quelle: \tRiottoso       /   Freisteller, Bildbearbeitung &amp; Retusche von Auge",
+   "lizenz": "CC BY-SA 4.0"
+  },
+  {
+   "id": "autos-16",
+   "kat": "autos",
+   "name": "Roter Ferrari",
+   "datei": "bilder/autos-16.jpg",
+   "klein": "bilder/klein/autos-16.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Ferrari-Monaco-4071008.jpg",
+   "urheber": "ermell",
+   "lizenz": "CC BY-SA 4.0"
+  },
+  {
+   "id": "autos-17",
+   "kat": "autos",
+   "name": "Blauer Ferrari",
+   "datei": "bilder/autos-17.jpg",
+   "klein": "bilder/klein/autos-17.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Ferrari_F8_Tributo,_GIMS_2019,_Le_Grand-Saconnex_(GIMS1318).jpg",
+   "urheber": "Matti Blume",
+   "lizenz": "CC BY-SA 4.0"
+  },
+  {
+   "id": "autos-18",
+   "kat": "autos",
+   "name": "Ferrari Cabrio",
+   "datei": "bilder/autos-18.jpg",
+   "klein": "bilder/klein/autos-18.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Ferrari_F430_(2017-07-31_Sp_r).JPG",
+   "urheber": "Lothar Spurzem",
+   "lizenz": "CC BY-SA 2.0 de"
+  },
+  {
+   "id": "autos-19",
+   "kat": "autos",
+   "name": "Oranger Lamborghini",
+   "datei": "bilder/autos-19.jpg",
+   "klein": "bilder/klein/autos-19.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Orange_Lamborghini_Gallardo_LP560_fl.JPG",
+   "urheber": "Matti Blume",
+   "lizenz": "CC BY 2.0 de"
+  },
+  {
+   "id": "autos-20",
+   "kat": "autos",
+   "name": "Gelber Lamborghini",
+   "datei": "bilder/autos-20.jpg",
+   "klein": "bilder/klein/autos-20.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Lamborghini_Gallardo_LP560-4_1230264.jpg",
+   "urheber": "Ermell",
+   "lizenz": "CC BY-SA 4.0"
   },
   {
    "id": "baustelle-01",
@@ -355,24 +456,24 @@
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "baustelle-12",
+   "id": "baustelle-13",
    "kat": "baustelle",
-   "name": "Betonmischer",
-   "datei": "bilder/baustelle-12.jpg",
-   "klein": "bilder/klein/baustelle-12.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Kaohsiung_Taiwan_Cement-mixer-truck-01.jpg",
-   "urheber": "CEphoto, Uwe Aranas",
-   "lizenz": "CC BY-SA 3.0"
+   "name": "Minibagger",
+   "datei": "bilder/baustelle-13.jpg",
+   "klein": "bilder/klein/baustelle-13.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Kubota-excavator-KX_71-3-P6076724.jpg",
+   "urheber": "Ermell",
+   "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "zuege-01",
+   "id": "zuege-12",
    "kat": "zuege",
    "name": "Dampflok",
-   "datei": "bilder/zuege-01.jpg",
-   "klein": "bilder/klein/zuege-01.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Lok_99_222_im_Bahnhof_Wernigerode.jpg",
-   "urheber": "Richard Bartz",
-   "lizenz": "CC BY-SA 3.0"
+   "datei": "bilder/zuege-12.jpg",
+   "klein": "bilder/klein/zuege-12.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Rostov-on-Don._Museum_of_North_Caucasus_Railway,_steam_locomotive_LV-0333_P9161402_2350.jpg",
+   "urheber": "Alexxx1979",
+   "lizenz": "CC BY-SA 4.0"
   },
   {
    "id": "zuege-02",
@@ -505,12 +606,12 @@
    "lizenz": "CC BY 4.0"
   },
   {
-   "id": "flugzeuge-04",
+   "id": "flugzeuge-12",
    "kat": "flugzeuge",
-   "name": "Buntes Riesenflugzeug",
-   "datei": "bilder/flugzeuge-04.jpg",
-   "klein": "bilder/klein/flugzeuge-04.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Airbus_A380_-_2-JAYN_with_flightlab_livery_from_Airbus_Financial_Services_at_LFBT_airport.jpg",
+   "name": "Flugzeug im Landeanflug",
+   "datei": "bilder/flugzeuge-12.jpg",
+   "klein": "bilder/klein/flugzeuge-12.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Airbus_A380_-_9H-GLOBL_from_Global_Airlines_landing_at_LFBT_airport.jpg",
    "urheber": "Hugo LUC",
    "lizenz": "CC BY-SA 4.0"
   },
@@ -555,14 +656,14 @@
    "lizenz": "CC BY-SA 3.0"
   },
   {
-   "id": "flugzeuge-09",
+   "id": "flugzeuge-13",
    "kat": "flugzeuge",
-   "name": "Rettungshubschrauber",
-   "datei": "bilder/flugzeuge-09.jpg",
-   "klein": "bilder/klein/flugzeuge-09.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Rescue_exercise_RCA_2012.jpg",
-   "urheber": "Letartean",
-   "lizenz": "CC BY 3.0"
+   "name": "Großraumflugzeug",
+   "datei": "bilder/flugzeuge-13.jpg",
+   "klein": "bilder/klein/flugzeuge-13.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Singapore_Airlines_Airbus_A380_9V-SKL@ZRH_26_07_2013_6.JPG",
+   "urheber": "Feel free to use my photos, but please mention me as the author and if you want ",
+   "lizenz": "CC BY-SA 3.0 at"
   },
   {
    "id": "flugzeuge-10",
@@ -575,14 +676,14 @@
    "lizenz": "CC BY-SA 3.0"
   },
   {
-   "id": "flugzeuge-11",
+   "id": "flugzeuge-14",
    "kat": "flugzeuge",
-   "name": "Kleiner Hubschrauber",
-   "datei": "bilder/flugzeuge-11.jpg",
-   "klein": "bilder/klein/flugzeuge-11.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Agusta_AB-47G-2_D-HELO_OTT_2013_05.jpg",
-   "urheber": "Julian Herzog (Website)",
-   "lizenz": "CC BY 4.0"
+   "name": "Riesenflugzeug",
+   "datei": "bilder/flugzeuge-14.jpg",
+   "klein": "bilder/klein/flugzeuge-14.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Airbus_A380_-_2-JAYN_from_Airbus_Financial_Services_at_LFBT_airport.jpg",
+   "urheber": "Hugo LUC",
+   "lizenz": "CC BY-SA 4.0"
   },
   {
    "id": "traktoren-01",
@@ -605,14 +706,14 @@
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "traktoren-03",
+   "id": "traktoren-12",
    "kat": "traktoren",
-   "name": "Riesentraktor",
-   "datei": "bilder/traktoren-03.jpg",
-   "klein": "bilder/klein/traktoren-03.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Case_IH_Steiger_600_2026_G3.jpg",
-   "urheber": "George Chernilevsky",
-   "lizenz": "CC BY 4.0"
+   "name": "Traktor auf dem Acker",
+   "datei": "bilder/traktoren-12.jpg",
+   "klein": "bilder/klein/traktoren-12.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:A_Tractor_with_Cambridge_rollers_in_Pasing_02.jpg",
+   "urheber": "Kritzolina",
+   "lizenz": "CC BY-SA 4.0"
   },
   {
    "id": "traktoren-04",
@@ -625,24 +726,24 @@
    "lizenz": "CC BY-SA 2.0 de"
   },
   {
-   "id": "traktoren-05",
+   "id": "traktoren-13",
    "kat": "traktoren",
-   "name": "Oldtimer-Traktor",
-   "datei": "bilder/traktoren-05.jpg",
-   "klein": "bilder/klein/traktoren-05.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Oldtimerumzug_Aidenbach_2013-08-18_-_Fendt_Dieselross_F18_(2).JPG",
-   "urheber": "High Contrast",
-   "lizenz": "CC BY 3.0 de"
+   "name": "Alter Traktor",
+   "datei": "bilder/traktoren-13.jpg",
+   "klein": "bilder/klein/traktoren-13.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Fendt_Fix_2_-_01.jpg",
+   "urheber": "H. Zell",
+   "lizenz": "CC BY-SA 3.0"
   },
   {
-   "id": "traktoren-06",
+   "id": "traktoren-14",
    "kat": "traktoren",
-   "name": "Traktor mit Strohballen",
-   "datei": "bilder/traktoren-06.jpg",
-   "klein": "bilder/klein/traktoren-06.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Fendt-Traktor_beim_Transport_von_Heuballen.JPG",
-   "urheber": "High Contrast",
-   "lizenz": "CC BY 3.0 de"
+   "name": "Traktor mit Egge",
+   "datei": "bilder/traktoren-14.jpg",
+   "klein": "bilder/klein/traktoren-14.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Fendt_412_Vario-20200919-RM-152551.jpg",
+   "urheber": "Ermell",
+   "lizenz": "CC BY-SA 4.0"
   },
   {
    "id": "traktoren-07",
@@ -685,23 +786,23 @@
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "traktoren-11",
+   "id": "traktoren-15",
    "kat": "traktoren",
-   "name": "Traktoren groß und klein",
-   "datei": "bilder/traktoren-11.jpg",
-   "klein": "bilder/klein/traktoren-11.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:John_Deere_tractors_-_One_for_all_ages.jpg",
-   "urheber": "Nheyob",
+   "name": "Traktor mit Frontlader",
+   "datei": "bilder/traktoren-15.jpg",
+   "klein": "bilder/klein/traktoren-15.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Fendt_312_VARIO_-20200331-RM-164351.jpg",
+   "urheber": "Ermell",
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "busse-01",
+   "id": "busse-12",
    "kat": "busse",
-   "name": "Bunter Bus",
-   "datei": "bilder/busse-01.jpg",
-   "klein": "bilder/klein/busse-01.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Malta_Bus_-_City_Gate_Square.jpg",
-   "urheber": "MrPanyGoff",
+   "name": "Schulbus",
+   "datei": "bilder/busse-12.jpg",
+   "klein": "bilder/klein/busse-12.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Autob%C3%BAs_escolar,_Walker,_Indiana,_Estados_Unidos,_2012-10-20,_DD_03.jpg",
+   "urheber": "Diego Delso",
    "lizenz": "CC BY-SA 3.0"
   },
   {
@@ -725,14 +826,14 @@
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "busse-04",
+   "id": "busse-13",
    "kat": "busse",
-   "name": "Stadtbus",
-   "datei": "bilder/busse-04.jpg",
-   "klein": "bilder/klein/busse-04.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Bus,_Barcelona_(P1170646).jpg",
-   "urheber": "Matti Blume",
-   "lizenz": "CC BY-SA 4.0"
+   "name": "Doppeldecker",
+   "datei": "bilder/busse-13.jpg",
+   "klein": "bilder/klein/busse-13.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:MAN_SD202_6001_Gdynia.jpg",
+   "urheber": "Crusier",
+   "lizenz": "CC BY-SA 3.0"
   },
   {
    "id": "busse-05",
@@ -745,23 +846,23 @@
    "lizenz": "CC BY-SA 3.0"
   },
   {
-   "id": "busse-06",
+   "id": "busse-14",
    "kat": "busse",
-   "name": "Roter Doppeldecker",
-   "datei": "bilder/busse-06.jpg",
-   "klein": "bilder/klein/busse-06.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Double-deckers_en_la_calle_Cornhill,_Londres,_Inglaterra,_2014-08-11,_DD_145.JPG",
-   "urheber": "Diego Delso",
+   "name": "Gelenkbus",
+   "datei": "bilder/busse-14.jpg",
+   "klein": "bilder/klein/busse-14.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:MAN_Lion%27s_City_Hybrid_n%C2%B0124_Reichel_CTPM.jpg",
+   "urheber": "Florian Fèvre",
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "busse-07",
+   "id": "busse-15",
    "kat": "busse",
    "name": "Reisebus",
-   "datei": "bilder/busse-07.jpg",
-   "klein": "bilder/klein/busse-07.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Sandakan_Sabah_Long-Distance-Bus-Terminal-Leetat-Industrial-Estate-02.jpg",
-   "urheber": "CEphoto, Uwe Aranas",
+   "datei": "bilder/busse-15.jpg",
+   "klein": "bilder/klein/busse-15.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:La_Ferri%C3%A8re_Airoux_86_Bus%26abri_bus_2014.jpg",
+   "urheber": "JLPC",
    "lizenz": "CC BY-SA 3.0"
   },
   {
@@ -815,13 +916,13 @@
    "lizenz": "CC BY 2.5 au"
   },
   {
-   "id": "schiffe-02",
+   "id": "schiffe-12",
    "kat": "schiffe",
-   "name": "Containerschiff mit Schlepper",
-   "datei": "bilder/schiffe-02.jpg",
-   "klein": "bilder/klein/schiffe-02.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Maersk_Ahram_(1998).jpg",
-   "urheber": "Niels Johannes",
+   "name": "Segelschiff",
+   "datei": "bilder/schiffe-12.jpg",
+   "klein": "bilder/klein/schiffe-12.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:0628_Sailing_ship_G%C3%B6theborg_in_Stockholm_archipelago_-_port_side_V-P.jpg",
+   "urheber": "Virtual-Pano",
    "lizenz": "CC BY-SA 4.0"
   },
   {
@@ -855,24 +956,24 @@
    "lizenz": "CC BY-SA 4.0"
   },
   {
-   "id": "schiffe-06",
+   "id": "schiffe-13",
    "kat": "schiffe",
-   "name": "Großes Segelschiff",
-   "datei": "bilder/schiffe-06.jpg",
-   "klein": "bilder/klein/schiffe-06.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Escale_%C3%A0_S%C3%A8te_2022_D.jpg",
-   "urheber": "Christian Ferrer",
+   "name": "Schlepper",
+   "datei": "bilder/schiffe-13.jpg",
+   "klein": "bilder/klein/schiffe-13.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:2023-11-27_02_Tug,_COOPER_MORAN_-_IMO_9812547_-_Savannah_GA_USA.jpg",
+   "urheber": "Gordon Leggett",
    "lizenz": "CC BY 4.0"
   },
   {
-   "id": "schiffe-07",
+   "id": "schiffe-14",
    "kat": "schiffe",
-   "name": "Rotes Segelboot",
-   "datei": "bilder/schiffe-07.jpg",
-   "klein": "bilder/klein/schiffe-07.jpg",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Kajuitzeilschip_Sa%E2%80%99fier._21-06-2022._(actm.).jpg",
-   "urheber": "Agnes Monkelbaan",
-   "lizenz": "CC BY-SA 4.0"
+   "name": "Frachtschiff",
+   "datei": "bilder/schiffe-14.jpg",
+   "klein": "bilder/klein/schiffe-14.jpg",
+   "quelle": "https://commons.wikimedia.org/wiki/File:Aarburg_(ship,_2004)_004.JPG",
+   "urheber": "Rolf Heinrich, Köln",
+   "lizenz": "CC BY 3.0"
   },
   {
    "id": "schiffe-08",

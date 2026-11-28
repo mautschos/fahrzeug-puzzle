@@ -125,7 +125,7 @@ with sync_playwright() as pw:
     hold(page, "#bAlbumPrint")
     page.wait_for_selector("#pShare:not([disabled])", timeout=8000)
     check("PDF-Blatt vorbereitet", page.is_visible("#pShare"))
-    pdf = page.evaluate("""async () => { const m = await import('./js/pdf.js'); const i = new Image(); i.src = 'bilder/feuerwehr-zeichnung.jpg'; await i.decode();
+    pdf = page.evaluate("""async () => { const m = await import('./js/pdf.js'); const i = new Image(); i.src = 'bilder/feuerwehr-04.jpg'; await i.decode();
         const b = await m.machePdf({ img: i, titel: 'Geschafft!', zeilen: ['Feuerwehrauto · 24 Teile', 'gepuzzelt am 28.11.2026 von Test Ä'], fuss: 'Foto: Test, CC BY-SA 4.0, Wikimedia Commons (verkleinert). https://commons.wikimedia.org/wiki/File:Test.jpg' });
         const t = new TextDecoder('latin1').decode(new Uint8Array(await b.arrayBuffer())); return [t.slice(0, 8), b.size, t.includes('CC BY-SA 4.0')]; }""")
     check("PDF gültig mit Bildnachweis", pdf[0].startswith("%PDF-1.4") and pdf[1] > 20000 and pdf[2], f"{pdf[1]} Bytes")
