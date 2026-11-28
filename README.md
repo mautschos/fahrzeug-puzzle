@@ -1,0 +1,34 @@
+# Fahrzeug-Puzzle
+
+Werbefreie Puzzle-App fürs iPad, mit Fahrzeugbildern. Läuft als Web-App im Browser und kann über Safari auf den Home-Bildschirm gelegt werden. Danach geht sie auch offline.
+
+**Spielen:** https://mautschos.github.io/fahrzeug-puzzle/
+
+## Aufs iPad holen
+
+1. Die Adresse oben in **Safari** öffnen.
+2. Auf den Teilen-Knopf tippen (Quadrat mit Pfeil nach oben), dann **Zum Home-Bildschirm**.
+3. Ab jetzt die App über das neue Symbol starten. Sie läuft dann im Vollbild ohne Adressleiste.
+
+Updates kommen von selbst: Beim nächsten Öffnen nach einer neuen Fassung lädt die App im Hintergrund nach, beim übernächsten Öffnen ist sie aktiv.
+
+## Bedienung
+
+- **Start:** groß das Bild des Tages (Sonne), daneben die Fahrzeugsorten. Oben rechts das Album mit allen geschafften Puzzles.
+- **Teile wählen:** mehr Kästchen bedeuten mehr Teile (12, 24, 48, 96, 150). Der grüne Pfeil setzt ein angefangenes Puzzle fort.
+- **Puzzle:** Teile aus der Leiste rechts seitlich herausziehen. Hoch und runter wischen blättert durch die Leiste. Auge: ganzes Bild kurz zeigen, Rahmen: nur Randteile, Glühbirne: Tipp.
+- **Eltern:** Das Zahnrad unten links und der Drucker 2 Sekunden gedrückt halten. Zahnrad: Name fürs PDF, Hintergrundbild, Töne. Drucker: PDF-Blatt mit Bild, Name, Datum und Teilezahl zum Mailen oder Drucken.
+
+Alles wird nur auf dem iPad gespeichert, nichts wird verschickt.
+
+## Für Entwickler
+
+- Reines HTML, CSS und JavaScript ohne Build-Schritt. `index.html`, `css/`, `js/`, `bilder/katalog.json`.
+- `js/puzzle.js` Mechanik, `js/fest.js` Feuerwerk und Luftballons, `js/pdf.js` PDF ohne Bibliothek, `sw.js` Offline-Speicher.
+- Neue Fassung: `VERSION` in `sw.js` und `APP_VERSION` in `js/app.js` hochzählen.
+- Test: lokaler Server (`python -m http.server 8092`), dann `python tests/ipad_test.py` (Playwright, WebKit, iPad-Pro-Profil).
+- Bilder: großes Bild nach `bilder/`, Eintrag in `bilder/katalog.json` mit Quelle und Lizenz, dann `python tools/bilder_bauen.py` für Vorschaubilder und Symbole.
+
+## Bildnachweise
+
+Siehe `bilder/katalog.json` (Felder `quelle` und `lizenz`).

@@ -1,0 +1,133 @@
+"""iPad-Test der App in WebKit (Technik hinter Safari) mit iPad-Pro-Profil.
+
+Aufruf (lokaler Server auf Port 8092 muss laufen, z. B.  python -m http.server 8092):
+  C:\\Users\\weberm2\\Claude\\.venv-playwright\\Scripts\\python.exe tests/ipad_test.py [basis-url]
+
+Nur wenn alles grün ist, wird gepusht. Bildschirmfotos: tests/screens/ (nicht im Repo).
+Grenzen: kein Ton (fehlt in WebKit für Windows), keine echten Wischgesten.
+"""
+import sys, pathlib, time
+from playwright.sync_api import sync_playwright
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8092/").rstrip("/") + "/"
+OUT = pathlib.Path(__file__).parent / "screens"; OUT.mkdir(exist_ok=True)
+results = []
+def check(name, ok, detail=""):
+    results.append((name, bool(ok))); print(("OK   " if ok else "FEHL ") + name + (f"  ({detail})" if detail else ""))
+
+GEOM = "() => { const p = window.__puzzle; return p ? p.G : null; }"
+
+def solve(page, limit=None):
+    n = 0
+    for _ in range(400):
+        h = page.query_selector_all("#s-puzzle .pc:not(.placed):not(.gone)")
+        if not h or (limit is not None and n >= limit): break
+        el = h[0]
+        t = page.evaluate("""el => { const P = window.__puzzle, p = P.pieces.find(x => x.el === el), [tx, ty] = P.target(p), G = P.G,
+            r = P.sec.getBoundingClientRect(), lift = Math.max(G.F * 0.12, G.v * 3.5); return [r.left + tx, r.top + ty + lift]; }""", el)
+        el.evaluate("e => e.scrollIntoView({block:'center'})"); page.wait_for_timeout(30)
+        b = el.bounding_box()
+        page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down()
+        page.mouse.move(b["x"] + b["width"] / 2 - 30, b["y"] + b["height"] / 2, steps=2)
+        page.mouse.move(t[0], t[1], steps=6); page.mouse.up(); page.wait_for_timeout(20)
+        n += 1
+    return n
+
+def hold(page, sel, ms=1900):
+    b = page.locator(sel).bounding_box()
+    page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down(); page.wait_for_timeout(ms); page.mouse.up()
+
+with sync_playwright() as pw:
+    dev = pw.devices["iPad Pro 11 landscape"]
+    browser = pw.webkit.launch()
+    ctx = browser.new_context(**dev)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
+    page.goto(BASE, wait_until="networkidle"); page.wait_for_timeout(400)
+    # Puzzle-Objekt für den Test sichtbar machen (nur im Test)
+    page.evaluate("""() => import('./js/puzzle.js').then(m => { const C = m.Puzzle.prototype.layout;
+        m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; })""")
+
+    check("Start: Tagespuzzle sichtbar", page.is_visible("#bToday img"))
+    check("Start: mindestens eine Fahrzeugsorte", page.evaluate("document.querySelectorAll('#cats .cat').length") >= 1)
+    page.screenshot(path=str(OUT / "a1_start.png"))
+
+    # Sorte -> Galerie -> Bild -> Teile wählen
+    page.tap("#cats .cat"); page.wait_for_timeout(200)
+    check("Galerie zeigt Bilder", page.evaluate("document.querySelectorAll('#gal .card').length") >= 1)
+    page.tap("#gal .card"); page.wait_for_timeout(200)
+    check("Teile wählen: 5 Stufen", page.evaluate("document.querySelectorAll('#selOpts .opt:not(.resume)').length") == 5)
+    page.screenshot(path=str(OUT / "a2_teile.png"))
+
+    # 24 Teile, 3 legen, nach Hause, weiterpuzzeln
+    page.tap("#selOpts .opt:nth-child(2)"); page.wait_for_timeout(600)
+    check("Puzzle mit 24 Teilen", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24)
+    solve(page, 3)
+    check("3 Teile eingerastet", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
+    page.screenshot(path=str(OUT / "a3_puzzle.png"))
+    page.tap("#bHome"); page.wait_for_timeout(200)
+    page.tap("#bToday"); page.wait_for_timeout(200)
+    check("Weiterpuzzeln-Knopf da", page.is_visible("#selOpts .opt.resume"))
+    page.tap("#selOpts .opt.resume"); page.wait_for_timeout(600)
+    check("Stand wiederhergestellt (3 gelegt)", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
+
+    # Hilfen
+    page.tap("#bEdge"); page.wait_for_timeout(200)
+    n_edge = page.evaluate("document.querySelectorAll('#trayScroll .pc').length")
+    page.tap("#bEdge"); page.wait_for_timeout(200)
+    check("Randteile-Filter", 0 < n_edge < 21, f"{n_edge} Randteile in der Leiste")
+    page.tap("#bHint"); page.wait_for_timeout(300)
+    check("Tipp leuchtet", page.evaluate("document.getElementById('glow').classList.contains('on')"))
+
+    # Fertig lösen -> Feier
+    solve(page); page.wait_for_timeout(700)
+    check("Puzzle fertig", page.evaluate("document.getElementById('s-puzzle').classList.contains('done')"))
+    page.wait_for_timeout(2200)
+    lit = page.evaluate("""() => { const c=document.getElementById('fx'), d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=16) if(d[i]>0) n++; return n; }""")
+    check("Feuerwerk", lit > 50, f"{lit} Punkte")
+    page.screenshot(path=str(OUT / "a4_feuerwerk.png"))
+
+    # PDF über Papa-Knopf (gedrückt halten)
+    hold(page, "#bPrint")
+    page.wait_for_selector("#pShare:not([disabled])", timeout=8000)
+    check("PDF-Blatt vorbereitet", page.is_visible("#pShare"))
+    pdf = page.evaluate("""async () => { const m = await import('./js/pdf.js'); const i = new Image(); i.src = 'bilder/feuerwehr-zeichnung.jpg'; await i.decode();
+        const b = await m.machePdf({ img: i, titel: 'Geschafft!', zeilen: ['Feuerwehrauto · 24 Teile', 'gepuzzelt am 28.11.2026 von Test Ä'] });
+        const t = new TextDecoder('latin1').decode(new Uint8Array(await b.slice(0, 8).arrayBuffer())); return [t, b.size]; }""")
+    check("PDF gültig", pdf[0].startswith("%PDF-1.4") and pdf[1] > 20000, f"{pdf[1]} Bytes")
+    page.screenshot(path=str(OUT / "a5_pdf.png"))
+    page.tap("#pClose")
+
+    # Album
+    page.tap("#bHome"); page.wait_for_timeout(200)
+    page.tap("#bAlbum"); page.wait_for_timeout(200)
+    check("Album enthält das Puzzle", page.evaluate("document.querySelectorAll('#albumGrid .card').length") == 1)
+    page.click("#s-album [data-go=start]")
+
+    # 150 Teile: Aufbauzeit
+    page.tap("#bToday"); page.wait_for_timeout(200)
+    t0 = time.time(); page.tap("#selOpts .opt:last-child"); page.wait_for_function("document.querySelectorAll('#s-puzzle .pc').length === 150"); dt = time.time() - t0
+    check("150 Teile bauen sich schnell auf", dt < 3, f"{dt:.2f} s")
+    page.wait_for_timeout(800)
+    check("150er: Leiste sichtbar, nicht im Fertig-Zustand", not page.evaluate("document.getElementById('s-puzzle').classList.contains('done')"))
+    page.screenshot(path=str(OUT / "a6_150.png"))
+    page.tap("#bHome")
+
+    # Eltern-Bereich
+    hold(page, "#bGear")
+    check("Eltern-Bereich öffnet nach Halten", page.is_visible("#s-parents"))
+    page.click("#s-parents [data-go=start]")
+
+    # Hochformat
+    page.set_viewport_size({"width": 834, "height": 1194}); page.wait_for_timeout(300)
+    check("Hochformat: Dreh-Hinweis", page.is_visible("#rotate"))
+    page.set_viewport_size({"width": 1194, "height": 834})
+
+    check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
+    browser.close()
+
+bad = [r for r in results if not r[1]]
+print(f"\n{len(results) - len(bad)} von {len(results)} Prüfungen ok.")
+sys.exit(1 if bad else 0)

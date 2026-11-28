@@ -1,0 +1,254 @@
+// Puzzle-Mechanik: Teile schneiden, Leiste rechts (scrollbar), Ziehen, Einrasten, Tipp, Randteile.
+// Jedes Teil ist ein eigenes <canvas>, das einmal gezeichnet und dann nur noch verschoben wird (schnell auf dem iPad).
+
+const MR = 0.26;          // Nasen-Rand: so viel ragt eine Nase über das Quadrat hinaus (Anteil der Teilgröße)
+const SNAP = 0.16;        // Einrast-Radius als Anteil der Teilgröße ...
+const SNAP_MIN = 0.012;   // ... aber mindestens so viel der Bildschirmbreite (wichtig bei 150 kleinen Teilen)
+
+export function rnd(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// Raster zur Teilezahl (Bild wird passend zugeschnitten)
+export const GRIDS = { 12: [4, 3], 24: [6, 4], 48: [8, 6], 96: [12, 8], 150: [15, 10] };
+
+export class Puzzle {
+  constructor(o) {
+    Object.assign(this, { cb: {}, ghost: true }, o);
+    this.sec = o.root;
+    this.boardEl = this.sec.querySelector('#board');
+    this.layer = this.sec.querySelector('#layer');
+    this.trayEl = this.sec.querySelector('#tray');
+    this.scroll = this.sec.querySelector('#trayScroll');
+    this.space = this.sec.querySelector('#traySpace');
+    this.glow = this.sec.querySelector('#glow');
+    [this.cols, this.rows] = GRIDS[o.n];
+    const R = rnd(o.seed);
+    this.hT = []; this.vT = [];
+    for (let r = 0; r < this.rows; r++) {
+      this.hT.push([]); this.vT.push([]);
+      for (let c = 0; c < this.cols; c++) { this.hT[r].push(R() < .5 ? 1 : -1); this.vT[r].push(R() < .5 ? 1 : -1); }
+    }
+    this.pieces = [];
+    for (let i = 0; i < this.cols * this.rows; i++) {
+      const r = Math.floor(i / this.cols), c = i % this.cols;
+      const el = document.createElement('canvas'); el.className = 'pc';
+      const p = { i, r, c, el, placed: false, tray: true, fx: .5, fy: .5, slot: 0,
+        edge: r === 0 || c === 0 || r === this.rows - 1 || c === this.cols - 1 };
+      this.pieces.push(p); this.bind(p);
+    }
+    this.order = this.pieces.slice();
+    for (let k = this.order.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [this.order[k], this.order[j]] = [this.order[j], this.order[k]]; }
+    if (o.saved) {
+      (o.saved.placed || []).forEach((v, i) => { const p = this.pieces[i]; if (v && p) { p.placed = true; p.tray = false; p.el.classList.add('placed'); p.el.style.zIndex = 1; } });
+      Object.entries(o.saved.loose || {}).forEach(([i, xy]) => { const p = this.pieces[i]; if (p && !p.placed) { p.tray = false; p.fx = xy[0]; p.fy = xy[1]; } });
+    }
+    this.edgeOnly = false; this.drag = null; this.pend = null; this.z = 10; this.done = false;
+    this.layer.innerHTML = ''; this.scroll.querySelectorAll('.pc').forEach(x => x.remove()); this.scroll.scrollTop = 0;
+    this.sec.classList.remove('done');
+    this.onMove = e => this.pmove(e); this.onUp = e => this.pup(e);
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+    window.addEventListener('pointercancel', this.onUp);
+    this.layout();
+    this.progress();
+  }
+
+  destroy() {
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+    window.removeEventListener('pointercancel', this.onUp);
+    clearTimeout(this.hintT); this.glow.classList.remove('on'); this.sec.classList.remove('done');
+    this.layer.innerHTML = ''; this.scroll.querySelectorAll('.pc').forEach(x => x.remove());
+  }
+
+  // ---------- Geometrie und Zeichnen ----------
+  layout() {
+    const W = this.sec.clientWidth, H = this.sec.clientHeight, u = W / 100, v = H / 100;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const tray = { x: 84 * u, y: 12 * v, w: 14 * u, h: 86 * v };
+    const area = { x: 2 * u, y: 12 * v, w: tray.x - 4 * u, h: 86 * v };
+    const s = Math.min(area.w / this.cols, area.h / this.rows);
+    const bw = s * this.cols, bh = s * this.rows;
+    const bx = area.x + (area.w - bw) / 2, by = area.y + (area.h - bh) / 2;
+    const m = s * MR, F = s + 2 * m;
+    const ts = Math.min(tray.w * 0.86 / F, 1.3);
+    const tcols = Math.max(1, Math.floor(tray.w / (F * ts * 0.95)));
+    const slotH = F * ts * 0.86;
+    this.G = { W, H, u, v, dpr, tray, s, bw, bh, bx, by, m, F, ts, tcols, slotH, colW: tray.w / tcols };
+
+    // Bild einmal auf Brettgröße skalieren (Zuschnitt auf das Raster-Seitenverhältnis, mittig)
+    const img = this.img, A = this.cols / this.rows, iw = img.naturalWidth, ih = img.naturalHeight;
+    let cw = iw, ch = ih, cx = 0, cy = 0;
+    if (iw / ih > A) { cw = ih * A; cx = (iw - cw) / 2; } else { ch = iw / A; cy = (ih - ch) / 2; }
+    const off = this.off = document.createElement('canvas');
+    off.width = Math.round(bw * dpr); off.height = Math.round(bh * dpr);
+    const oc = off.getContext('2d'); oc.imageSmoothingQuality = 'high';
+    oc.drawImage(img, cx, cy, cw, ch, 0, 0, off.width, off.height);
+
+    Object.assign(this.boardEl.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' });
+    this.boardEl.width = off.width; this.boardEl.height = off.height;
+    this.drawBoard(this.done ? 1 : (this.ghost ? 0.16 : 0));
+    Object.assign(this.trayEl.style, { left: tray.x + 'px', top: tray.y + 'px', width: tray.w + 'px', height: tray.h + 'px' });
+
+    for (const p of this.pieces) this.drawPiece(p);
+    this.reslot();
+    this.pieces.forEach(p => this.place(p, true));
+  }
+
+  drawBoard(alpha) {
+    const c = this.boardEl.getContext('2d');
+    c.clearRect(0, 0, this.boardEl.width, this.boardEl.height);
+    if (alpha > 0) { c.globalAlpha = alpha; c.drawImage(this.off, 0, 0); c.globalAlpha = 1; }
+  }
+
+  path(p) {
+    const { s, m } = this.G, f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+    const side = (A, B, t) => {
+      if (!t) return ' L' + f(B);
+      const ux = (B[0] - A[0]) / s, uy = (B[1] - A[1]) / s, nx = uy, ny = -ux;
+      const pt = (a, h) => [A[0] + ux * a * s + nx * h * s * t, A[1] + uy * a * s + ny * h * s * t];
+      return ' L' + f(pt(.35, 0)) + ' C' + f(pt(.37, .07)) + ' ' + f(pt(.27, .23)) + ' ' + f(pt(.5, .23)) +
+        ' C' + f(pt(.73, .23)) + ' ' + f(pt(.63, .07)) + ' ' + f(pt(.65, 0)) + ' L' + f(B);
+    };
+    const { r, c } = p, C = this.cols, R = this.rows;
+    const T = [r > 0 ? -this.vT[r - 1][c] : 0, c < C - 1 ? this.hT[r][c] : 0, r < R - 1 ? this.vT[r][c] : 0, c > 0 ? -this.hT[r][c - 1] : 0];
+    const P = [[m, m], [m + s, m], [m + s, m + s], [m, m + s]];
+    let d = 'M' + f(P[0]);
+    for (let k = 0; k < 4; k++) d += side(P[k], P[(k + 1) % 4], T[k]);
+    return d + ' Z';
+  }
+
+  drawPiece(p) {
+    const { F, dpr, s, m, bw, bh } = this.G, el = p.el;
+    el.width = Math.ceil(F * dpr); el.height = Math.ceil(F * dpr);
+    el.style.width = F + 'px'; el.style.height = F + 'px';
+    const ctx = el.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const path = new Path2D(this.path(p));
+    ctx.save(); ctx.clip(path);
+    // nur den Ausschnitt des vorskalierten Bildes, der unter dem Teil liegt
+    const x0 = p.c * s - m, y0 = p.r * s - m;
+    const sx = Math.max(0, x0), sy = Math.max(0, y0), ex = Math.min(bw, x0 + F), ey = Math.min(bh, y0 + F);
+    if (ex > sx && ey > sy) ctx.drawImage(this.off, sx * dpr, sy * dpr, (ex - sx) * dpr, (ey - sy) * dpr, sx - x0, sy - y0, ex - sx, ey - sy);
+    ctx.restore();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke(path);
+  }
+
+  // ---------- Leiste ----------
+  home(p, box) { if (p.el.parentNode !== box) { box.appendChild(p.el); p.jump = true; } }
+  reslot() {
+    let k = 0;
+    for (const p of this.order) {
+      if (p.placed || !p.tray) { p.el.classList.remove('gone'); this.home(p, this.layer); continue; }
+      const skip = this.edgeOnly && !p.edge;
+      p.el.classList.toggle('gone', skip);
+      if (skip) { p.slot = -1; this.home(p, this.layer); continue; }
+      p.slot = k++; this.home(p, this.scroll); p.el.style.zIndex = '';
+    }
+    this.space.style.height = (Math.ceil(k / this.G.tcols) * this.G.slotH + this.G.slotH * 0.4) + 'px';
+  }
+  target(p) { const G = this.G; return [G.bx + p.c * G.s + G.s / 2, G.by + p.r * G.s + G.s / 2]; }
+  place(p, instant) {
+    const G = this.G; let cx, cy, sc = 1;
+    if (p.placed) { [cx, cy] = this.target(p); }
+    else if (p.tray) { if (p.slot < 0) return; cx = G.colW * (p.slot % G.tcols + .5); cy = G.slotH * (Math.floor(p.slot / G.tcols) + .5); sc = G.ts; }
+    else { cx = p.fx * G.W; cy = p.fy * G.H; }
+    const jump = instant || p.jump;
+    if (jump) p.el.style.transition = 'none';
+    p.el.style.transform = `translate3d(${cx - G.F / 2}px,${cy - G.F / 2}px,0) scale(${sc})`;
+    if (jump) { void p.el.offsetWidth; p.el.style.transition = ''; p.jump = false; }
+  }
+
+  // ---------- Ziehen ----------
+  // In der Leiste: senkrecht wischen = scrollen (macht Safari), seitlich ziehen = Teil nehmen. Maus: jede Bewegung nimmt.
+  bind(p) {
+    p.el.addEventListener('pointerdown', e => {
+      if (p.placed || this.drag || this.pend || this.done) return;
+      this.cb.touch && this.cb.touch();
+      if (p.tray) { this.pend = { p, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' }; if (this.pend.mouse) e.preventDefault(); return; }
+      e.preventDefault(); this.start(p, e);
+    });
+  }
+  start(p, e) {
+    this.pend = null; this.drag = { p };
+    p.el.classList.add('drag'); p.el.classList.remove('wig');
+    p.tray = false; this.reslot();
+    p.el.style.zIndex = ++this.z;
+    try { p.el.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+    this.moveTo(e);
+    this.pieces.forEach(q => { if (q !== p) this.place(q); });
+    this.cb.pick && this.cb.pick();
+  }
+  ptr(e) { const r = this.sec.getBoundingClientRect(), k = this.G.W / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }
+  moveTo(e) {
+    const q = this.ptr(e), p = this.drag.p, lift = Math.max(this.G.F * 0.12, this.G.v * 3.5);
+    p.fx = q[0] / this.G.W; p.fy = (q[1] - lift) / this.G.H;
+    this.place(p);
+  }
+  pmove(e) {
+    if (this.pend) {
+      const dx = e.clientX - this.pend.x, dy = e.clientY - this.pend.y;
+      if (this.pend.mouse ? Math.hypot(dx, dy) > 4 : (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.1)) this.start(this.pend.p, e);
+      else if (!this.pend.mouse && Math.abs(dy) > 10) this.pend = null;
+      return;
+    }
+    if (this.drag) this.moveTo(e);
+  }
+  pup(e) {
+    this.pend = null;
+    if (!this.drag) return;
+    const p = this.drag.p, q = this.ptr(e), G = this.G; this.drag = null;
+    p.el.classList.remove('drag');
+    const cx = p.fx * G.W, cy = p.fy * G.H, t = this.target(p);
+    if (Math.hypot(cx - t[0], cy - t[1]) < Math.max(G.s * SNAP, G.W * SNAP_MIN)) {
+      p.placed = true; p.el.classList.add('placed'); p.el.style.zIndex = 1;
+      this.cb.snap && this.cb.snap();
+    } else if (q[0] > G.tray.x - G.u) {
+      p.tray = true;
+    } else {
+      p.fx = Math.min(.96, Math.max(.02, p.fx)); p.fy = Math.min(.97, Math.max(.1, p.fy));
+    }
+    this.reslot(); this.pieces.forEach(x => this.place(x)); this.progress();
+    this.cb.change && this.cb.change(this.state());
+    if (this.pieces.every(x => x.placed)) this.finish();
+  }
+
+  finish() {
+    this.done = true; this.glow.classList.remove('on');
+    setTimeout(() => { this.drawBoard(1); this.sec.classList.add('done'); this.cb.done && this.cb.done(); }, 300);
+  }
+
+  progress() {
+    const n = this.pieces.filter(p => p.placed).length;
+    this.cb.progress && this.cb.progress(n / this.pieces.length);
+  }
+  state() {
+    const loose = {};
+    this.pieces.forEach(p => { if (!p.placed && !p.tray) loose[p.i] = [+p.fx.toFixed(4), +p.fy.toFixed(4)]; });
+    return { placed: this.pieces.map(p => p.placed ? 1 : 0), loose };
+  }
+
+  // ---------- Hilfen ----------
+  toggleEdge() { this.edgeOnly = !this.edgeOnly; this.reslot(); this.pieces.forEach(p => this.place(p)); return this.edgeOnly; }
+  peek(on) { if (!this.done) this.drawBoard(on ? 1 : (this.ghost ? 0.16 : 0)); }
+  setGhost(on) { this.ghost = on; this.peek(false); }
+  hint() {
+    const open = this.order.filter(p => !p.placed && !p.el.classList.contains('gone'));
+    if (!open.length) return;
+    const near = p => this.pieces.some(q => q.placed && Math.abs(q.r - p.r) + Math.abs(q.c - p.c) === 1);
+    const next = open.find(p => !p.tray) || open.find(near) || open.find(p => p.edge) || open[0];
+    if (next.tray) this.scroll.scrollTo({ top: Math.max(0, this.G.slotH * (Math.floor(next.slot / this.G.tcols) - 1)), behavior: 'smooth' });
+    next.el.classList.remove('wig'); void next.el.offsetWidth; next.el.classList.add('wig');
+    const G = this.G;
+    Object.assign(this.glow.style, { left: G.bx + next.c * G.s + 'px', top: G.by + next.r * G.s + 'px', width: G.s + 'px', height: G.s + 'px' });
+    this.glow.classList.add('on');
+    clearTimeout(this.hintT);
+    this.hintT = setTimeout(() => { this.glow.classList.remove('on'); next.el.classList.remove('wig'); }, 2200);
+  }
+}

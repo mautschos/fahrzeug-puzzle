@@ -1,0 +1,16 @@
+{
+  "hinweis": "Bildliste der App. kat = Sorte, datei = großes Bild (ca. 2000 px breit), klein = Vorschau (ca. 600 px). quelle und lizenz für jedes Foto eintragen.",
+  "kategorien": [
+    { "id": "feuerwehr", "name": "Feuerwehr" },
+    { "id": "autos", "name": "Autos" },
+    { "id": "baustelle", "name": "Baustelle" },
+    { "id": "zuege", "name": "Züge" },
+    { "id": "flugzeuge", "name": "Flugzeuge" },
+    { "id": "traktoren", "name": "Traktoren" },
+    { "id": "busse", "name": "Busse und Laster" },
+    { "id": "schiffe", "name": "Schiffe" }
+  ],
+  "bilder": [
+    { "id": "feuerwehr-zeichnung", "kat": "feuerwehr", "name": "Feuerwehrauto", "datei": "bilder/feuerwehr-zeichnung.jpg", "klein": "bilder/klein/feuerwehr-zeichnung.jpg", "quelle": "eigene Zeichnung", "lizenz": "frei" }
+  ]
+}
