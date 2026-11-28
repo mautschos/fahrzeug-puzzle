@@ -1,6 +1,6 @@
 // Offline-Speicher: Die App läuft auch ohne Internet (z. B. im Auto).
 // Neue Fassung: VERSION hochzählen, dann holt sich das iPad beim nächsten Öffnen alles neu.
-const VERSION = 'fp-0.2.0';
+const VERSION = 'fp-0.3.0';
 const KERN = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/puzzle.js', 'js/fest.js', 'js/ton.js', 'js/pdf.js',
   'manifest.webmanifest', 'bilder/katalog.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

@@ -32,13 +32,14 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 .badge svg{width:62%;height:62%}
 .badge.sun{left:1.4cqw;top:1.4cqw;width:6.4cqw;height:6.4cqw;background:#FFC83D}
 .badge.sun svg{fill:#fff}
-.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;gap:1.6cqw;max-height:100%;overflow-y:auto;touch-action:pan-y;padding:.4cqw}
-.cat{position:relative;border-radius:1.2cqw;overflow:hidden;background:#fff;box-shadow:0 .4cqw 1cqw rgba(80,55,25,.22);aspect-ratio:16/10}
-.cat img{width:100%;height:100%;object-fit:cover;display:block}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:1.6cqw;height:100%;padding:.4cqw}
+.cat{position:relative;border-radius:1.4cqw;background:var(--c,#fff);box-shadow:0 .4cqw 1cqw rgba(80,55,25,.22);display:grid;place-items:center;min-height:0}
+.cat svg{width:70%;height:78%}
+.cat:active{transform:scale(.97)}
 
 /* GALERIE und ALBUM */
-.gal{position:absolute;left:10cqw;right:4cqw;top:2cqh;bottom:0;padding:1cqw 0 4cqh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw;align-content:start;overflow-y:auto;touch-action:pan-y}
-.card{position:relative;border-radius:1.2cqw;overflow:hidden;background:#fff;box-shadow:0 .4cqw 1cqw rgba(80,55,25,.22);aspect-ratio:4/3}
+.gal{position:absolute;left:10cqw;right:4cqw;top:2cqh;bottom:0;padding:1cqw 0 4cqh;display:grid;grid-template-columns:repeat(4,19cqw);grid-auto-rows:14.25cqw;gap:2cqw;justify-content:center;align-content:start;overflow-y:auto;touch-action:pan-y}
+.card{position:relative;border-radius:1.2cqw;overflow:hidden;background:#fff;box-shadow:0 .4cqw 1cqw rgba(80,55,25,.22);width:100%;height:100%}
 .card img{width:100%;height:100%;object-fit:cover;display:block}
 .card .badge{right:.8cqw;top:.8cqw;width:4.4cqw;height:4.4cqw;background:#fff}
 .card .badge.done svg{fill:var(--star)}
@@ -47,15 +48,18 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 
 /* TEILE WÄHLEN */
 .sel{position:absolute;left:10cqw;right:4cqw;top:4cqh;bottom:4cqh;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:3cqw;align-items:center}
-.sel-pic{border-radius:1.4cqw;overflow:hidden;box-shadow:0 .6cqw 1.6cqw rgba(80,55,25,.28);aspect-ratio:4/3;background:#fff}
+.sel-pic{position:relative;border-radius:1.4cqw;overflow:hidden;box-shadow:0 .6cqw 1.6cqw rgba(80,55,25,.28);aspect-ratio:var(--ar,4/3);background:#fff;cursor:pointer}
 .sel-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.sel-pic canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sel-pic .go{position:absolute;right:1.6cqw;bottom:1.6cqw;width:8cqw;height:8cqw;border-radius:50%;background:var(--go);display:grid;place-items:center;box-shadow:0 .4cqw 1.2cqw rgba(0,0,0,.25)}
+.sel-pic .go svg{width:52%;height:52%;fill:#fff;margin-left:8%}
 .sel-opts{display:flex;flex-direction:column;gap:1.6cqh;justify-content:center;height:100%}
-.opt{display:flex;align-items:center;gap:1.6cqw;padding:1cqw 1.4cqw;border-radius:1.2cqw;background:var(--btn);box-shadow:0 .3cqw .8cqw rgba(80,55,25,.18)}
-.opt.last{outline:.35cqw solid #5A4A38}
-.opt .mini{display:grid;gap:1px;width:12cqw;aspect-ratio:3/2;background:#5A4A38;border:1px solid #5A4A38;border-radius:.3cqw;overflow:hidden}
+.opt{display:flex;align-items:center;gap:2cqw;padding:1cqw 1.4cqw;border-radius:1.2cqw;background:var(--btn);box-shadow:0 .3cqw .8cqw rgba(80,55,25,.18)}
+.opt[data-n]{display:grid;grid-template-columns:11cqw 1fr}
+.opt.last{outline:.35cqw solid #5A4A38;background:#fff}
+.opt .mini{justify-self:center;display:grid;gap:1px;height:7.2cqh;aspect-ratio:var(--ar,3/2);background:#5A4A38;border:1px solid #5A4A38;border-radius:.3cqw;overflow:hidden;flex:none}
 .opt .mini i{background:#F3E6CF}
-.opt .dots{display:flex;gap:.5cqw;flex-wrap:wrap}
-.opt .dots b{width:1.3cqw;height:1.3cqw;border-radius:50%;background:#5A4A38}
+.opt .num{justify-self:start;font-size:3.4cqw;font-weight:700;color:#5A4A38;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .opt.resume{background:var(--go);color:#fff;justify-content:center;padding:1.4cqw}
 .opt.resume svg{width:5cqw;height:5cqw;fill:#fff}
 

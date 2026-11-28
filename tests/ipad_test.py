@@ -51,7 +51,10 @@ with sync_playwright() as pw:
         m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; })""")
 
     check("Start: Tagespuzzle sichtbar", page.is_visible("#bToday img"))
-    check("Start: mindestens eine Fahrzeugsorte", page.evaluate("document.querySelectorAll('#cats .cat').length") >= 1)
+    check("Start: 8 Sorten mit Symbol", page.evaluate("document.querySelectorAll('#cats .cat svg use').length") == 8)
+    sz = page.evaluate("[...document.querySelectorAll('#cats .cat')].map(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])")
+    ws, hs = [a for a, b in sz], [b for a, b in sz]
+    check("Start: Sorten alle gleich groß", max(ws) - min(ws) < 1.5 and max(hs) - min(hs) < 1.5, f"{ws[0]:.0f} x {hs[0]:.0f}")
     page.screenshot(path=str(OUT / "a1_start.png"))
 
     # Sorte -> Galerie -> Bild -> Teile wählen
@@ -59,10 +62,15 @@ with sync_playwright() as pw:
     check("Galerie zeigt Bilder", page.evaluate("document.querySelectorAll('#gal .card').length") >= 1)
     page.tap("#gal .card"); page.wait_for_timeout(200)
     check("Teile wählen: 5 Stufen", page.evaluate("document.querySelectorAll('#selOpts .opt:not(.resume)').length") == 5)
+    check("Teile wählen: Zahl je Stufe", page.evaluate("[...document.querySelectorAll('#selOpts .num')].map(e => e.textContent).join()") == "12,24,48,96,150")
+    page.tap("#selOpts .opt:nth-child(3)"); page.wait_for_timeout(250)
+    px = page.evaluate("""() => { const c = document.getElementById('selGrid'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; }""")
+    check("Teile wählen: Raster auf dem Bild", px > 1000 and page.is_visible("#s-select"), f"{px} Pixel, 48er gewählt")
+    page.screenshot(path=str(OUT / "a2b_raster.png"))
     page.screenshot(path=str(OUT / "a2_teile.png"))
 
     # 24 Teile, 3 legen, nach Hause, weiterpuzzeln
-    page.tap("#selOpts .opt:nth-child(2)"); page.wait_for_timeout(600)
+    page.tap("#selOpts .opt:nth-child(2)"); page.tap("#selPic"); page.wait_for_timeout(600)
     check("Puzzle mit 24 Teilen", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24)
     solve(page, 3)
     check("3 Teile eingerastet", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
@@ -110,7 +118,7 @@ with sync_playwright() as pw:
 
     # 150 Teile: Aufbauzeit
     page.tap("#bToday"); page.wait_for_timeout(200)
-    t0 = time.time(); page.tap("#selOpts .opt:last-child"); page.wait_for_function("document.querySelectorAll('#s-puzzle .pc').length === 150"); dt = time.time() - t0
+    page.tap("#selOpts .opt:last-child"); t0 = time.time(); page.tap("#selPic"); page.wait_for_function("document.querySelectorAll('#s-puzzle .pc').length === 150"); dt = time.time() - t0
     check("150 Teile bauen sich schnell auf", dt < 3, f"{dt:.2f} s")
     page.wait_for_timeout(800)
     check("150er: Leiste sichtbar, nicht im Fertig-Zustand", not page.evaluate("document.getElementById('s-puzzle').classList.contains('done')"))

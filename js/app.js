@@ -1,5 +1,5 @@
 // Fahrzeug-Puzzle: Bildschirme, Speicherstand, Bilder. Mechanik in puzzle.js, Feier in fest.js, PDF in pdf.js.
-import { Puzzle, GRIDS } from './puzzle.js';
+import { Puzzle, GRIDS, rnd } from './puzzle.js';
 import { Fest } from './fest.js';
 import { ton, weck, tonAn } from './ton.js';
 import { machePdf, teilePdf } from './pdf.js';
@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [12, 24, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.2.0';
+window.APP_VERSION = '0.3.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: true, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -43,6 +43,8 @@ document.addEventListener('pointerdown', weck, { capture: true });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { ladeStart(); show(g.dataset.go); } });
 
 // ---------- Start ----------
+const FARBE = { feuerwehr: '#FBE1DC', autos: '#DCEAFB', baustelle: '#FFF0C7', zuege: '#E6E3F3', flugzeuge: '#D9EEFA',
+  traktoren: '#E2F1D5', busse: '#FFE9C2', schiffe: '#D6EEF2' };
 function bilderVon(kat) { return K.bilder.filter(b => b.kat === kat); }
 function tagesBild() { return K.bilder[hash(new Date().toDateString()) % K.bilder.length]; }
 function ladeStart() {
@@ -53,7 +55,8 @@ function ladeStart() {
   K.kategorien.forEach(k => {
     const b = bilderVon(k.id); if (!b.length) return;
     const el = document.createElement('button'); el.className = 'cat'; el.setAttribute('aria-label', k.name);
-    el.innerHTML = `<img alt="" src="${b[0].klein || b[0].datei}">`;
+    el.style.setProperty('--c', FARBE[k.id] || '#fff');
+    el.innerHTML = `<svg viewBox="0 0 64 48"><use href="#k-${k.id}"/></svg>`;
     el.onclick = () => galerie(k.id);
     cats.appendChild(el);
   });
@@ -79,9 +82,12 @@ function galerie(kat) {
 }
 
 // ---------- Teile wählen ----------
+// Antippen wählt die Teilezahl (Raster erscheint sanft auf dem Bild), das Bild oder ein zweiter Tipp startet.
+let wahl = 24;
 function waehle(id) {
-  const b = bild(id); aktuell = b;
+  const b = bild(id); aktuell = b; wahl = S.last.n;
   $('#selImg').src = b.klein || b.datei;
+  ladeBild(b.datei).then(i => { if (aktuell === b) $('#selImg').src = i.src; }).catch(() => {});
   $('#bSelBack').onclick = () => { const k = $('#bSelBack').dataset.kat; k ? galerie(k) : (ladeStart(), show('start')); };
   const box = $('#selOpts'); box.innerHTML = '';
   const run = S.runs[id];
@@ -92,13 +98,39 @@ function waehle(id) {
   }
   STUFEN.forEach(n => {
     const [c, rr] = GRIDS[n], o = document.createElement('button');
-    o.className = 'opt' + (n === S.last.n ? ' last' : ''); o.setAttribute('aria-label', n + ' Teile');
-    // Kästchen-Muster: mehr Kästchen = mehr Teile (kein Lesen nötig)
-    o.innerHTML = `<span class="mini" style="grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${rr},1fr)">${'<i></i>'.repeat(c * rr)}</span>`;
-    o.onclick = () => spiele(id, n, false);
+    o.className = 'opt'; o.dataset.n = n; o.setAttribute('aria-label', n + ' Teile');
+    o.innerHTML = `<span class="mini" style="--ar:${c}/${rr};grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${rr},1fr)">${'<i></i>'.repeat(c * rr)}</span><span class="num">${n}</span>`;
+    o.onclick = () => { if (wahl === n) spiele(id, n, false); else setzeWahl(n); };
     box.appendChild(o);
   });
-  show('select');
+  $('#selPic').onclick = () => spiele(id, wahl, false);
+  show('select'); setzeWahl(wahl);
+}
+function setzeWahl(n) {
+  wahl = n;
+  document.querySelectorAll('#selOpts .opt[data-n]').forEach(o => o.classList.toggle('last', +o.dataset.n === n));
+  const [c, r] = GRIDS[n]; $('#selPic').style.setProperty('--ar', `${c}/${r}`);
+  requestAnimationFrame(() => zeichneRaster(c, r));
+}
+// Puzzle-Raster mit Nasen, weiß und halb durchsichtig
+function zeichneRaster(c, r) {
+  const cv = $('#selGrid'), box = $('#selPic'), d = Math.min(window.devicePixelRatio || 1, 2);
+  const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  const sw = W / c, sh = H / r, R = rnd(c * 131 + r);
+  const kante = (x0, y0, x1, y1, s) => {
+    const dx = x1 - x0, dy = y1 - y0, nx = -dy * s, ny = dx * s, P = (t, o) => [x0 + dx * t + nx * o, y0 + dy * t + ny * o];
+    g.moveTo(...P(0, 0)); g.lineTo(...P(.36, 0));
+    g.bezierCurveTo(...P(.42, .07), ...P(.30, .25), ...P(.5, .25));
+    g.bezierCurveTo(...P(.70, .25), ...P(.58, .07), ...P(.64, 0)); g.lineTo(...P(1, 0));
+  };
+  g.beginPath();
+  for (let i = 1; i < r; i++) for (let j = 0; j < c; j++) kante(j * sw, i * sh, (j + 1) * sw, i * sh, R() < .5 ? 1 : -1);
+  for (let j = 1; j < c; j++) for (let i = 0; i < r; i++) kante(j * sw, i * sh, j * sw, (i + 1) * sh, R() < .5 ? 1 : -1);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(60,40,20,.18)'; g.lineWidth = 3; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.stroke();
 }
 
 // ---------- Puzzle ----------
@@ -138,7 +170,7 @@ $('#bNext').onclick = () => {
   spiele(nx.id, S.last.n, false);
 };
 halten($('#bPrint'), () => pdfBlatt(aktuell.id, S.done[aktuell.id] ? S.done[aktuell.id].n : S.last.n, datumHeute()));
-let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => puzzle && puzzle.layout(), 150); });
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (puzzle) puzzle.layout(); if (!$('#s-select').hidden) setzeWahl(wahl); }, 150); });
 
 // ---------- Album ----------
 $('#bAlbum').onclick = () => {
