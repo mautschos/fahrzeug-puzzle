@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [12, 24, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.1.0';
+window.APP_VERSION = '0.2.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: true, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -179,7 +179,25 @@ async function pdfBlatt(id, n, datum) {
 halten($('#bGear'), () => {
   $('#pName').value = S.settings.name; $('#pGhost').checked = S.settings.ghost; $('#pSound').checked = S.settings.sound;
   $('#pInfo').textContent = `${Object.keys(S.done).length} Puzzles geschafft · ${K.bilder.length} Bilder · Fassung ${window.APP_VERSION || ''}`;
+  const ol = $('#pCredits'); ol.textContent = '';
+  for (const b of K.bilder) {
+    if (!/^https:\/\//.test(b.quelle || '')) continue;
+    const li = document.createElement('li'), a = document.createElement('a');
+    a.href = b.quelle; a.target = '_blank'; a.rel = 'noopener'; a.textContent = b.name;
+    li.append(a, ` · ${b.urheber} · ${b.lizenz} · Wikimedia Commons`); ol.append(li);
+  }
   show('parents');
+});
+// Alle Bilder einmal laden, damit der Offline-Speicher sie hat (z. B. vor einer Autofahrt)
+$('#pOffline').addEventListener('click', async e => {
+  const btn = e.currentTarget, liste = K.bilder.flatMap(b => [b.datei, b.klein]);
+  btn.disabled = true; let n = 0, fehl = 0;
+  for (let i = 0; i < liste.length; i += 6) {
+    await Promise.all(liste.slice(i, i + 6).map(u => fetch(u).then(r => { if (!r.ok) fehl++; }).catch(() => fehl++)));
+    n = Math.min(i + 6, liste.length); btn.textContent = `Speichere … ${Math.round(n / liste.length * 100)} %`;
+  }
+  btn.textContent = fehl ? `${fehl} Bilder fehlen, bitte mit Internet nochmal tippen` : 'Alle Bilder gespeichert';
+  btn.disabled = false;
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
 $('#pGhost').addEventListener('change', e => { S.settings.ghost = e.target.checked; sichern(); if (puzzle) puzzle.setGhost(S.settings.ghost); });

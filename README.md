@@ -17,7 +17,9 @@ Updates kommen von selbst: Beim nächsten Öffnen nach einer neuen Fassung lädt
 - **Start:** groß das Bild des Tages (Sonne), daneben die Fahrzeugsorten. Oben rechts das Album mit allen geschafften Puzzles.
 - **Teile wählen:** mehr Kästchen bedeuten mehr Teile (12, 24, 48, 96, 150). Der grüne Pfeil setzt ein angefangenes Puzzle fort.
 - **Puzzle:** Teile aus der Leiste rechts seitlich herausziehen. Hoch und runter wischen blättert durch die Leiste. Auge: ganzes Bild kurz zeigen, Rahmen: nur Randteile, Glühbirne: Tipp.
-- **Eltern:** Das Zahnrad unten links und der Drucker 2 Sekunden gedrückt halten. Zahnrad: Name fürs PDF, Hintergrundbild, Töne. Drucker: PDF-Blatt mit Bild, Name, Datum und Teilezahl zum Mailen oder Drucken.
+- **Eltern:** Das Zahnrad unten links und der Drucker 2 Sekunden gedrückt halten. Zahnrad: Name fürs PDF, Hintergrundbild, Töne, alle Bilder für unterwegs speichern, Bildnachweise. Drucker: PDF-Blatt mit Bild, Name, Datum und Teilezahl zum Mailen oder Drucken.
+
+Ohne Internet gehen alle Bilder, die schon einmal angesehen wurden. Vor einer Fahrt im Eltern-Bereich „Alle Bilder für unterwegs speichern“ tippen (rund 35 MB).
 
 Alles wird nur auf dem iPad gespeichert, nichts wird verschickt.
 
@@ -31,4 +33,4 @@ Alles wird nur auf dem iPad gespeichert, nichts wird verschickt.
 
 ## Bildnachweise
 
-Siehe `bilder/katalog.json` (Felder `quelle` und `lizenz`).
+Die Fotos stammen von [Wikimedia Commons](https://commons.wikimedia.org/) und stehen unter freien Lizenzen (gemeinfrei, CC0, CC BY oder CC BY-SA). Für die App wurden sie nur verkleinert. Urheber, Lizenz und Link zur Originaldatei stehen je Bild in `bilder/katalog.json` (Felder `urheber`, `lizenz`, `quelle`) und in der App im Eltern-Bereich unter „Bildnachweise“. Die verkleinerten Fassungen stehen unter derselben Lizenz wie das jeweilige Original.

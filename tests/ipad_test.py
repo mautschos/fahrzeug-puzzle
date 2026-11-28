@@ -68,7 +68,9 @@ with sync_playwright() as pw:
     check("3 Teile eingerastet", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
     page.screenshot(path=str(OUT / "a3_puzzle.png"))
     page.tap("#bHome"); page.wait_for_timeout(200)
-    page.tap("#bToday"); page.wait_for_timeout(200)
+    page.tap("#cats .cat"); page.wait_for_timeout(200)
+    check("Galerie zeigt Fortschritt am angefangenen Bild", page.is_visible("#gal .card:first-child .badge.half"))
+    page.tap("#gal .card"); page.wait_for_timeout(200)
     check("Weiterpuzzeln-Knopf da", page.is_visible("#selOpts .opt.resume"))
     page.tap("#selOpts .opt.resume"); page.wait_for_timeout(600)
     check("Stand wiederhergestellt (3 gelegt)", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
@@ -118,6 +120,12 @@ with sync_playwright() as pw:
     # Eltern-Bereich
     hold(page, "#bGear")
     check("Eltern-Bereich öffnet nach Halten", page.is_visible("#s-parents"))
+    nk = page.evaluate("document.querySelectorAll('#pCredits li').length")
+    nb = page.evaluate("fetch('bilder/katalog.json').then(r => r.json()).then(k => k.bilder.filter(b => /^https:/.test(b.quelle)).length)")
+    check("Bildnachweis für jedes Foto", nk == nb and nk > 0, f"{nk} Nachweise")
+    bad_img = page.evaluate("""() => fetch('bilder/katalog.json').then(r => r.json()).then(async k => {
+        const fehl = []; for (const b of k.bilder) for (const u of [b.datei, b.klein]) { const r = await fetch(u, {method: 'HEAD'}); if (!r.ok) fehl.push(u); } return fehl; })""")
+    check("Alle Bilddateien vorhanden", not bad_img, ", ".join(bad_img[:3]))
     page.click("#s-parents [data-go=start]")
 
     # Hochformat
