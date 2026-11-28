@@ -80,7 +80,13 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 #layer{position:absolute;inset:0;pointer-events:none}
 .pc{position:absolute;left:0;top:0;transform-origin:50% 50%;pointer-events:auto;transition:transform .25s;filter:drop-shadow(0 .2cqw .3cqw rgba(31,42,54,.28));will-change:transform}
 #trayScroll .pc{touch-action:pan-y}
-.pc.drag{transition:none;filter:drop-shadow(0 1cqw 1.2cqw rgba(31,42,54,.3))}
+.pc.drag{transition:none;scale:1.06;filter:drop-shadow(0 1.2cqw 1.4cqw rgba(31,42,54,.32))}
+.pc.snapin{transition:transform .26s cubic-bezier(.3,1.55,.55,1)}
+.pc.flash{animation:snapf .6s ease-out}
+@keyframes snapf{0%{scale:1.1;filter:brightness(1.45) drop-shadow(0 0 1.2cqw rgba(255,255,255,1))}35%{scale:.98}100%{scale:1;filter:brightness(1) drop-shadow(0 0 0 rgba(255,255,255,0))}}
+.spark{position:absolute;border-radius:50%;background:#FFC83D;pointer-events:none;z-index:900;transform:translate(-50%,-50%);animation:spark .6s cubic-bezier(.2,.7,.4,1) forwards;box-shadow:0 0 .6cqw rgba(255,200,61,.8)}
+.spark.w{background:#fff;box-shadow:0 0 .6cqw rgba(255,255,255,.9)}
+@keyframes spark{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
 .pc.placed{pointer-events:none;filter:none}
 .pc.gone{display:none}
 .pc.wig{animation:wig .5s ease-in-out 3}
@@ -133,4 +139,4 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 @media (orientation:portrait){#rotate{display:grid}}
 
 #toast{position:absolute;left:50%;bottom:6cqh;transform:translateX(-50%);background:rgba(31,42,54,.9);color:#fff;border-radius:14px;padding:12px 18px;font-size:16px;z-index:60;max-width:70cqw}
-@media (prefers-reduced-motion:reduce){.pc.wig{animation:none}.bal svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.pc.wig,.pc.flash,.spark{animation:none}.bal svg{animation:none}}

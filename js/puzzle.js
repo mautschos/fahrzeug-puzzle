@@ -1,7 +1,7 @@
 // Puzzle-Mechanik: Teile schneiden, Leiste rechts (scrollbar), Ziehen, Einrasten, Tipp, Randteile.
 // Jedes Teil ist ein eigenes <canvas>, das einmal gezeichnet und dann nur noch verschoben wird (schnell auf dem iPad).
 
-const MR = 0.26;          // Nasen-Rand: so viel ragt eine Nase über das Quadrat hinaus (Anteil der Teilgröße)
+const MR = 0.28;          // Nasen-Rand: so viel ragt eine Nase höchstens über das Quadrat hinaus (Anteil der Teilgröße)
 const SNAP = 0.16;        // Einrast-Radius als Anteil der Teilgröße ...
 const SNAP_MIN = 0.012;   // ... aber mindestens so viel der Bildschirmbreite (wichtig bei 150 kleinen Teilen)
 
@@ -12,6 +12,15 @@ export function rnd(seed) {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
+}
+
+// Form einer Nase (Kante in Einheiten der Teilgröße: l entlang, w nach außen). Nach dem bekannten Muster
+// „Hals – Kopf – Hals“ mit drei Bézier-Bögen, jede Kante mit etwas Zufall für Lage, Größe und Neigung.
+function nase(R) {
+  const j = () => (R() - .5) * 2, t = .094 + R() * .014, k = .8;   // k staucht die Höhe, damit die Nase kräftig, aber nicht zu lang ist
+  const a = j() * .03, b = j() * .045, c = j() * .012, d = j() * .025, e = j() * .03;
+  return [[0, 0], [.2, a], [.5 + b + d, -t + c], [.5 - t + b, t + c], [.5 - 2 * t + b - d, 3 * t + c],
+    [.5 + 2 * t + b - d, 3 * t + c], [.5 + t + b, t + c], [.5 + b + d, -t + c], [.8, e], [1, 0]].map(([l, w]) => [l, w * k]);
 }
 
 // Raster zur Teilezahl (Bild wird passend zugeschnitten)
@@ -29,10 +38,14 @@ export class Puzzle {
     this.glow = this.sec.querySelector('#glow');
     [this.cols, this.rows] = GRIDS[o.n];
     const R = rnd(o.seed);
-    this.hT = []; this.vT = [];
+    // Jede Kante bekommt eine eigene Nase: Richtung, Lage, Kopfgröße, Neigung und leicht gewellte Ränder.
+    this.hT = []; this.vT = []; this.hE = []; this.vE = [];
     for (let r = 0; r < this.rows; r++) {
-      this.hT.push([]); this.vT.push([]);
-      for (let c = 0; c < this.cols; c++) { this.hT[r].push(R() < .5 ? 1 : -1); this.vT[r].push(R() < .5 ? 1 : -1); }
+      this.hT.push([]); this.vT.push([]); this.hE.push([]); this.vE.push([]);
+      for (let c = 0; c < this.cols; c++) {
+        this.hT[r].push(R() < .5 ? 1 : -1); this.vT[r].push(R() < .5 ? 1 : -1);
+        this.hE[r].push(nase(R)); this.vE[r].push(nase(R));
+      }
     }
     this.pieces = [];
     for (let i = 0; i < this.cols * this.rows; i++) {
@@ -109,18 +122,24 @@ export class Puzzle {
 
   path(p) {
     const { s, m } = this.G, f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
-    const side = (A, B, t) => {
+    // Eine Seite von A nach B. Die Nasen-Punkte sind je Kante einmal festgelegt (Richtung oben→unten bzw. links→rechts);
+    // läuft das Nachbarteil die Kante rückwärts ab, wird die Punktliste gespiegelt, damit beide Teile genau passen.
+    const side = (A, B, t, e, rev) => {
       if (!t) return ' L' + f(B);
       const ux = (B[0] - A[0]) / s, uy = (B[1] - A[1]) / s, nx = uy, ny = -ux;
       const pt = (a, h) => [A[0] + ux * a * s + nx * h * s * t, A[1] + uy * a * s + ny * h * s * t];
-      return ' L' + f(pt(.35, 0)) + ' C' + f(pt(.37, .07)) + ' ' + f(pt(.27, .23)) + ' ' + f(pt(.5, .23)) +
-        ' C' + f(pt(.73, .23)) + ' ' + f(pt(.63, .07)) + ' ' + f(pt(.65, 0)) + ' L' + f(B);
+      const q = rev ? e.slice().reverse().map(([l, w]) => [1 - l, w]) : e;
+      let d = '';
+      for (let k = 1; k < 10; k += 3) d += ' C' + f(pt(...q[k])) + ' ' + f(pt(...q[k + 1])) + ' ' + f(pt(...q[k + 2]));
+      return d;
     };
     const { r, c } = p, C = this.cols, R = this.rows;
     const T = [r > 0 ? -this.vT[r - 1][c] : 0, c < C - 1 ? this.hT[r][c] : 0, r < R - 1 ? this.vT[r][c] : 0, c > 0 ? -this.hT[r][c - 1] : 0];
+    const E = [r > 0 && this.vE[r - 1][c], this.hE[r][c], this.vE[r][c], c > 0 && this.hE[r][c - 1]];
+    const REV = [false, false, true, true];
     const P = [[m, m], [m + s, m], [m + s, m + s], [m, m + s]];
     let d = 'M' + f(P[0]);
-    for (let k = 0; k < 4; k++) d += side(P[k], P[(k + 1) % 4], T[k]);
+    for (let k = 0; k < 4; k++) d += side(P[k], P[(k + 1) % 4], T[k], E[k], REV[k]);
     return d + ' Z';
   }
 
@@ -136,8 +155,13 @@ export class Puzzle {
     const x0 = p.c * s - m, y0 = p.r * s - m;
     const sx = Math.max(0, x0), sy = Math.max(0, y0), ex = Math.min(bw, x0 + F), ey = Math.min(bh, y0 + F);
     if (ex > sx && ey > sy) ctx.drawImage(this.off, sx * dpr, sy * dpr, (ex - sx) * dpr, (ey - sy) * dpr, sx - x0, sy - y0, ex - sx, ey - sy);
+    // Prägung wie bei einem Pappteil: heller Saum oben links, Schatten unten rechts, feine dunkle Kontur
+    const b = Math.max(1, s * 0.014);
+    ctx.lineJoin = 'round';
+    ctx.translate(b * .6, b * .6); ctx.lineWidth = b; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.stroke(path);
+    ctx.translate(-b * 1.2, -b * 1.2); ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.stroke(path);
     ctx.restore();
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke(path);
+    ctx.lineWidth = Math.max(.5, s * .004); ctx.strokeStyle = 'rgba(30,25,20,.3)'; ctx.stroke(path);
   }
 
   // ---------- Leiste ----------
@@ -207,8 +231,9 @@ export class Puzzle {
     p.el.classList.remove('drag');
     const cx = p.fx * G.W, cy = p.fy * G.H, t = this.target(p);
     if (Math.hypot(cx - t[0], cy - t[1]) < Math.max(G.s * SNAP, G.W * SNAP_MIN)) {
-      p.placed = true; p.el.classList.add('placed'); p.el.style.zIndex = 1;
+      p.placed = true; p.el.classList.add('placed', 'snapin'); p.el.style.zIndex = 1;
       this.cb.snap && this.cb.snap();
+      this.einrasten(p);
     } else if (q[0] > G.tray.x - G.u) {
       p.tray = true;
     } else {
@@ -217,6 +242,23 @@ export class Puzzle {
     this.reslot(); this.pieces.forEach(x => this.place(x)); this.progress();
     this.cb.change && this.cb.change(this.state());
     if (this.pieces.every(x => x.placed)) this.finish();
+  }
+
+  // Einrasten sichtbar machen: Teil federt an seinen Platz, leuchtet kurz auf, kleine Funken fliegen
+  einrasten(p) {
+    const [x, y] = this.target(p), s = this.G.s;
+    setTimeout(() => {
+      p.el.classList.remove('flash'); void p.el.offsetWidth; p.el.classList.add('flash');
+      const n = 12;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + Math.random() * .5, d = s * (.6 + Math.random() * .4), z = Math.max(6, s * (.09 + Math.random() * .06));
+        const sp = document.createElement('i'); sp.className = 'spark' + (k % 3 ? '' : ' w');
+        Object.assign(sp.style, { left: x + 'px', top: y + 'px', width: z + 'px', height: z + 'px' });
+        sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d + 'px');
+        this.layer.appendChild(sp); setTimeout(() => sp.remove(), 650);
+      }
+    }, 200);
+    setTimeout(() => p.el.classList.remove('snapin', 'flash'), 900);
   }
 
   finish() {
