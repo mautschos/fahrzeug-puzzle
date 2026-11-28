@@ -50,37 +50,39 @@ with sync_playwright() as pw:
     page.evaluate("""() => import('./js/puzzle.js').then(m => { const C = m.Puzzle.prototype.layout;
         m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; })""")
 
-    check("Start: Tagespuzzle sichtbar", page.is_visible("#bToday img"))
-    check("Start: 8 Sorten mit Symbol", page.evaluate("document.querySelectorAll('#cats .cat svg use').length") == 8)
-    sz = page.evaluate("[...document.querySelectorAll('#cats .cat')].map(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])")
-    ws, hs = [a for a, b in sz], [b for a, b in sz]
-    check("Start: Sorten alle gleich groß", max(ws) - min(ws) < 1.5 and max(hs) - min(hs) < 1.5, f"{ws[0]:.0f} x {hs[0]:.0f}")
+    check("Start: Tagespuzzle groß vorne", page.is_visible("#feed .tile.today img"))
+    n_tiles = page.evaluate("document.querySelectorAll('#feed .tile').length")
+    nk = page.evaluate("fetch('bilder/katalog.json').then(r => r.json()).then(k => k.bilder.length)")
+    check("Start: alle Puzzles in einer Liste", n_tiles == nk, f"{n_tiles} Kacheln")
+    kats = page.evaluate("""() => fetch('bilder/katalog.json').then(r => r.json()).then(k => { const m = Object.fromEntries(k.bilder.map(b => [b.name + '|' + b.kat, b.kat]));
+        return [...document.querySelectorAll('#feed .tile:not(.today)')].slice(0, 8).map(e => k.bilder.find(b => b.name === e.getAttribute('aria-label')).kat); })""")
+    check("Start: gemischt", len(set(kats)) >= 6, ",".join(kats))
+    sz = page.evaluate("[...document.querySelectorAll('#feed .tile:not(.today)')].slice(0, 10).map(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height])")
+    check("Start: Kacheln quadratisch und gleich", all(abs(w - h) < 1.5 and abs(w - sz[0][0]) < 1.5 for w, h in sz), f"{sz[0][0]:.0f} px")
+    page.evaluate("document.getElementById('feed').scrollBy(0, 600)"); page.wait_for_timeout(150)
+    check("Start: Liste scrollt", page.evaluate("document.getElementById('feed').scrollTop") > 100)
+    page.evaluate("document.getElementById('feed').scrollTop = 0")
     page.screenshot(path=str(OUT / "a1_start.png"))
 
-    # Sorte -> Galerie -> Bild -> Teile wählen
-    page.tap("#cats .cat"); page.wait_for_timeout(200)
-    check("Galerie zeigt Bilder", page.evaluate("document.querySelectorAll('#gal .card').length") >= 1)
-    page.tap("#gal .card"); page.wait_for_timeout(200)
-    check("Teile wählen: 5 Stufen", page.evaluate("document.querySelectorAll('#selOpts .opt:not(.resume)').length") == 5)
-    check("Teile wählen: Zahl je Stufe", page.evaluate("[...document.querySelectorAll('#selOpts .num')].map(e => e.textContent).join()") == "12,24,48,96,150")
-    page.tap("#selOpts .opt:nth-child(3)"); page.wait_for_timeout(250)
+    # Bild -> Teile wählen
+    page.tap("#feed .tile:nth-child(2)"); page.wait_for_timeout(250)
+    check("Teile wählen: 5 Stufen mit Zahl", page.evaluate("[...document.querySelectorAll('#selOpts .pz b')].map(e => e.textContent).join()") == "12,24,48,96,150")
+    page.tap("#selOpts .pz:nth-child(3)"); page.wait_for_timeout(250)
     px = page.evaluate("""() => { const c = document.getElementById('selGrid'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; }""")
-    check("Teile wählen: Raster auf dem Bild", px > 1000 and page.is_visible("#s-select"), f"{px} Pixel, 48er gewählt")
-    page.screenshot(path=str(OUT / "a2b_raster.png"))
+    check("Teile wählen: Raster auf dem Bild", px > 1000 and page.is_visible("#s-select") and page.is_visible("#selOpts .pz.on"), f"{px} Pixel, 48er gewählt")
     page.screenshot(path=str(OUT / "a2_teile.png"))
 
     # 24 Teile, 3 legen, nach Hause, weiterpuzzeln
-    page.tap("#selOpts .opt:nth-child(2)"); page.tap("#selPic"); page.wait_for_timeout(600)
+    page.tap("#selOpts .pz:nth-child(2)"); page.tap("#bGo"); page.wait_for_timeout(600)
     check("Puzzle mit 24 Teilen", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24)
     solve(page, 3)
     check("3 Teile eingerastet", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
     page.screenshot(path=str(OUT / "a3_puzzle.png"))
     page.tap("#bHome"); page.wait_for_timeout(200)
-    page.tap("#cats .cat"); page.wait_for_timeout(200)
-    check("Galerie zeigt Fortschritt am angefangenen Bild", page.is_visible("#gal .card:first-child .badge.half"))
-    page.tap("#gal .card"); page.wait_for_timeout(200)
-    check("Weiterpuzzeln-Knopf da", page.is_visible("#selOpts .opt.resume"))
-    page.tap("#selOpts .opt.resume"); page.wait_for_timeout(600)
+    check("Start zeigt Fortschritt am angefangenen Bild", page.is_visible("#feed .tile:nth-child(2) .pill.tr"))
+    page.tap("#feed .tile:nth-child(2)"); page.wait_for_timeout(200)
+    check("Weiterpuzzeln-Knopf da", page.is_visible("#selResume"))
+    page.tap("#selResume"); page.wait_for_timeout(600)
     check("Stand wiederhergestellt (3 gelegt)", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
 
     # Hilfen
@@ -113,12 +115,12 @@ with sync_playwright() as pw:
     # Album
     page.tap("#bHome"); page.wait_for_timeout(200)
     page.tap("#bAlbum"); page.wait_for_timeout(200)
-    check("Album enthält das Puzzle", page.evaluate("document.querySelectorAll('#albumGrid .card').length") == 1)
+    check("Album enthält das Puzzle", page.evaluate("document.querySelectorAll('#albumGrid .tile').length") == 1)
     page.click("#s-album [data-go=start]")
 
     # 150 Teile: Aufbauzeit
-    page.tap("#bToday"); page.wait_for_timeout(200)
-    page.tap("#selOpts .opt:last-child"); t0 = time.time(); page.tap("#selPic"); page.wait_for_function("document.querySelectorAll('#s-puzzle .pc').length === 150"); dt = time.time() - t0
+    page.tap("#feed .tile.today"); page.wait_for_timeout(200)
+    page.tap("#selOpts .pz:last-child"); t0 = time.time(); page.tap("#bGo"); page.wait_for_function("document.querySelectorAll('#s-puzzle .pc').length === 150"); dt = time.time() - t0
     check("150 Teile bauen sich schnell auf", dt < 3, f"{dt:.2f} s")
     page.wait_for_timeout(800)
     check("150er: Leiste sichtbar, nicht im Fertig-Zustand", not page.evaluate("document.getElementById('s-puzzle').classList.contains('done')"))

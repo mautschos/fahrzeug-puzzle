@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [12, 24, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.3.0';
+window.APP_VERSION = '0.4.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: true, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -42,77 +42,64 @@ function halten(btn, fn) {
 document.addEventListener('pointerdown', weck, { capture: true });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { ladeStart(); show(g.dataset.go); } });
 
-// ---------- Start ----------
-const FARBE = { feuerwehr: '#FBE1DC', autos: '#DCEAFB', baustelle: '#FFF0C7', zuege: '#E6E3F3', flugzeuge: '#D9EEFA',
-  traktoren: '#E2F1D5', busse: '#FFE9C2', schiffe: '#D6EEF2' };
-function bilderVon(kat) { return K.bilder.filter(b => b.kat === kat); }
-function tagesBild() { return K.bilder[hash(new Date().toDateString()) % K.bilder.length]; }
-function ladeStart() {
-  const t = tagesBild();
-  $('#bToday img').src = t.klein || t.datei;
-  $('#bToday').onclick = () => { $('#bSelBack').dataset.kat = ''; waehle(t.id); };
-  const cats = $('#cats'); cats.innerHTML = '';
-  K.kategorien.forEach(k => {
-    const b = bilderVon(k.id); if (!b.length) return;
-    const el = document.createElement('button'); el.className = 'cat'; el.setAttribute('aria-label', k.name);
-    el.style.setProperty('--c', FARBE[k.id] || '#fff');
-    el.innerHTML = `<svg viewBox="0 0 64 48"><use href="#k-${k.id}"/></svg>`;
-    el.onclick = () => galerie(k.id);
-    cats.appendChild(el);
-  });
+// ---------- Start: alle Puzzles gemischt ----------
+// Reihenfolge: reihum aus den Sorten (Feuerwehr, Auto, Bagger, Zug …), damit es bunt gemischt ist. Immer gleich, damit man Bilder wiederfindet.
+let MIX = [];
+function mische() {
+  const fotos = K.bilder.filter(b => /^https:/.test(b.quelle || '')), rest = K.bilder.filter(b => !fotos.includes(b));
+  const je = K.kategorien.map(k => fotos.filter(b => b.kat === k.id)), out = [];
+  for (let i = 0; je.some(l => i < l.length); i++) je.forEach(l => { if (l[i]) out.push(l[i]); });
+  MIX = out.concat(rest);
 }
-
-// ---------- Galerie ----------
-function karte(b, onclick) {
-  const el = document.createElement('button'); el.className = 'card'; el.setAttribute('aria-label', b.name);
-  el.innerHTML = `<img alt="" loading="lazy" src="${b.klein || b.datei}">`;
-  const run = S.runs[b.id];
-  if (run) {
-    const p = Math.round(100 * (run.state.placed.filter(Boolean).length / run.n));
-    el.insertAdjacentHTML('beforeend', `<span class="badge half" style="--p:${p}"></span>`);
-  } else if (S.done[b.id]) el.insertAdjacentHTML('beforeend', '<span class="badge done"><svg><use href="#i-star"/></svg></span>');
+function tagesBild() { return MIX[hash(new Date().toDateString()) % MIX.length]; }
+function fortschritt(id) { const r = S.runs[id]; return r && r.state ? Math.round(100 * r.state.placed.filter(Boolean).length / r.n) : (r ? 0 : null); }
+function kachel(b, onclick, heute) {
+  const el = document.createElement('button'); el.className = 'tile' + (heute ? ' today' : ''); el.setAttribute('aria-label', b.name);
+  el.innerHTML = `<img alt="" loading="lazy" src="${heute ? b.datei : (b.klein || b.datei)}">`;
+  if (heute) el.insertAdjacentHTML('beforeend', '<span class="pill big tl"><svg><use href="#i-sun"/></svg>Heute</span><span class="go"><svg><use href="#i-play"/></svg></span>');
+  const p = fortschritt(b.id);
+  if (p !== null) el.insertAdjacentHTML('beforeend', `<span class="pill tr">${p} %</span>`);
+  else if (S.done[b.id]) el.insertAdjacentHTML('beforeend', '<span class="pill tr done"><svg><use href="#i-star"/></svg></span>');
   el.onclick = onclick;
   return el;
 }
-function galerie(kat) {
-  const g = $('#gal'); g.innerHTML = '';
-  bilderVon(kat).forEach(b => g.appendChild(karte(b, () => waehle(b.id))));
-  g.scrollTop = 0; show('gallery');
-  $('#bSelBack').dataset.kat = kat;
+function ladeStart() {
+  const f = $('#feed'), y = f.scrollTop, t = tagesBild(); f.innerHTML = '';
+  f.appendChild(kachel(t, () => waehle(t.id), true));
+  MIX.forEach(b => { if (b !== t) f.appendChild(kachel(b, () => waehle(b.id))); });
+  f.scrollTop = y;
 }
 
 // ---------- Teile wählen ----------
-// Antippen wählt die Teilezahl (Raster erscheint sanft auf dem Bild), das Bild oder ein zweiter Tipp startet.
+// Antippen wählt die Teilezahl (Raster erscheint auf dem Bild). Start über „Los geht's“, das Bild oder ein zweites Antippen.
 let wahl = 24;
 function waehle(id) {
   const b = bild(id); aktuell = b; wahl = S.last.n;
   $('#selImg').src = b.klein || b.datei;
   ladeBild(b.datei).then(i => { if (aktuell === b) $('#selImg').src = i.src; }).catch(() => {});
-  $('#bSelBack').onclick = () => { const k = $('#bSelBack').dataset.kat; k ? galerie(k) : (ladeStart(), show('start')); };
+  $('#selName').textContent = b.name;
   const box = $('#selOpts'); box.innerHTML = '';
-  const run = S.runs[id];
-  if (run) {
-    const r = document.createElement('button'); r.className = 'opt resume'; r.setAttribute('aria-label', 'Weiterpuzzeln');
-    r.innerHTML = '<svg><use href="#i-play"/></svg>'; r.onclick = () => spiele(id, run.n, true);
-    box.appendChild(r);
-  }
+  const run = S.runs[id], rb = $('#selResume');
+  rb.hidden = !run;
+  if (run) { rb.querySelector('span').textContent = `Weiterpuzzeln · ${fortschritt(id)} %`; rb.onclick = () => spiele(id, run.n, true); }
   STUFEN.forEach(n => {
-    const [c, rr] = GRIDS[n], o = document.createElement('button');
-    o.className = 'opt'; o.dataset.n = n; o.setAttribute('aria-label', n + ' Teile');
-    o.innerHTML = `<span class="mini" style="--ar:${c}/${rr};grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${rr},1fr)">${'<i></i>'.repeat(c * rr)}</span><span class="num">${n}</span>`;
+    const o = document.createElement('button');
+    o.className = 'pz'; o.dataset.n = n; o.setAttribute('aria-label', n + ' Teile');
+    o.innerHTML = `<svg><use href="#i-piece"/></svg><b>${n}</b>`;
     o.onclick = () => { if (wahl === n) spiele(id, n, false); else setzeWahl(n); };
     box.appendChild(o);
   });
-  $('#selPic').onclick = () => spiele(id, wahl, false);
+  $('#selPic').onclick = $('#bGo').onclick = () => spiele(id, wahl, false);
   show('select'); setzeWahl(wahl);
 }
+$('#bSelBack').onclick = () => { ladeStart(); show('start'); };
 function setzeWahl(n) {
   wahl = n;
-  document.querySelectorAll('#selOpts .opt[data-n]').forEach(o => o.classList.toggle('last', +o.dataset.n === n));
+  document.querySelectorAll('#selOpts .pz').forEach(o => o.classList.toggle('on', +o.dataset.n === n));
   const [c, r] = GRIDS[n]; $('#selPic').style.setProperty('--ar', `${c}/${r}`);
   requestAnimationFrame(() => zeichneRaster(c, r));
 }
-// Puzzle-Raster mit Nasen, weiß und halb durchsichtig
+// Puzzle-Raster mit Nasen: feiner dunkler Strich mit hellem Saum, wie ein echtes Puzzle
 function zeichneRaster(c, r) {
   const cv = $('#selGrid'), box = $('#selPic'), d = Math.min(window.devicePixelRatio || 1, 2);
   const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
@@ -129,8 +116,8 @@ function zeichneRaster(c, r) {
   for (let i = 1; i < r; i++) for (let j = 0; j < c; j++) kante(j * sw, i * sh, (j + 1) * sw, i * sh, R() < .5 ? 1 : -1);
   for (let j = 1; j < c; j++) for (let i = 0; i < r; i++) kante(j * sw, i * sh, j * sw, (i + 1) * sh, R() < .5 ? 1 : -1);
   g.lineJoin = 'round'; g.lineCap = 'round';
-  g.strokeStyle = 'rgba(60,40,20,.18)'; g.lineWidth = 3; g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2.4; g.stroke();
+  g.strokeStyle = 'rgba(25,25,30,.72)'; g.lineWidth = 1.1; g.stroke();
 }
 
 // ---------- Puzzle ----------
@@ -165,8 +152,7 @@ $('#bEdge').onclick = () => { if (!puzzle) return; const on = puzzle.toggleEdge(
 $('#bEye').onclick = () => { if (!puzzle) return; puzzle.peek(true); clearTimeout($('#bEye').t); $('#bEye').t = setTimeout(() => puzzle && puzzle.peek(false), 1800); };
 $('#bHint').onclick = () => { if (puzzle) { puzzle.hint(); ton.tipp(); } };
 $('#bNext').onclick = () => {
-  const liste = K.bilder.filter(x => x.kat === aktuell.kat);
-  const i = liste.findIndex(x => x.id === aktuell.id), nx = liste[(i + 1) % liste.length];
+  const i = MIX.indexOf(aktuell), nx = MIX[(i + 1) % MIX.length];
   spiele(nx.id, S.last.n, false);
 };
 halten($('#bPrint'), () => pdfBlatt(aktuell.id, S.done[aktuell.id] ? S.done[aktuell.id].n : S.last.n, datumHeute()));
@@ -175,7 +161,7 @@ let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTime
 // ---------- Album ----------
 $('#bAlbum').onclick = () => {
   const g = $('#albumGrid'); g.innerHTML = '';
-  S.album.forEach(a => { const b = bild(a.id); if (b) g.appendChild(karte(b, () => albumGross(a))); });
+  S.album.forEach(a => { const b = bild(a.id); if (b) g.appendChild(kachel(b, () => albumGross(a))); });
   show('album');
 };
 let albumEintrag = null;
@@ -239,6 +225,6 @@ $('#pSound').addEventListener('change', e => { S.settings.sound = e.target.check
 (async function () {
   try { K = await (await fetch('bilder/katalog.json', { cache: 'no-cache' })).json(); }
   catch (e) { toast('Bilder konnten nicht geladen werden.'); return; }
-  ladeStart(); show('start');
+  mische(); ladeStart(); show('start');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

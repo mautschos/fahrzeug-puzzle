@@ -14,10 +14,10 @@ Updates kommen von selbst: Beim nächsten Öffnen nach einer neuen Fassung lädt
 
 ## Bedienung
 
-- **Start:** groß das Bild des Tages (Sonne), daneben die Fahrzeugsorten. Oben rechts das Album mit allen geschafften Puzzles.
-- **Teile wählen:** mehr Kästchen bedeuten mehr Teile (12, 24, 48, 96, 150). Der grüne Pfeil setzt ein angefangenes Puzzle fort.
+- **Start:** alle Puzzles gemischt zum Durchscrollen, vorne groß das Puzzle des Tages. Oben rechts Album und Zahnrad.
+- **Teile wählen:** Puzzleteil mit der Zahl antippen (12 bis 150), das Raster erscheint auf dem Bild. „Los geht's“ startet, „Weiterpuzzeln“ setzt ein angefangenes Puzzle fort.
 - **Puzzle:** Teile aus der Leiste rechts seitlich herausziehen. Hoch und runter wischen blättert durch die Leiste. Auge: ganzes Bild kurz zeigen, Rahmen: nur Randteile, Glühbirne: Tipp.
-- **Eltern:** Das Zahnrad unten links und der Drucker 2 Sekunden gedrückt halten. Zahnrad: Name fürs PDF, Hintergrundbild, Töne, alle Bilder für unterwegs speichern, Bildnachweise. Drucker: PDF-Blatt mit Bild, Name, Datum und Teilezahl zum Mailen oder Drucken.
+- **Eltern:** Das Zahnrad oben rechts und der Drucker 2 Sekunden gedrückt halten. Zahnrad: Name fürs PDF, Hintergrundbild, Töne, alle Bilder für unterwegs speichern, Bildnachweise. Drucker: PDF-Blatt mit Bild, Name, Datum und Teilezahl zum Mailen oder Drucken.
 
 Ohne Internet gehen alle Bilder, die schon einmal angesehen wurden. Vor einer Fahrt im Eltern-Bereich „Alle Bilder für unterwegs speichern“ tippen (rund 35 MB).
 
