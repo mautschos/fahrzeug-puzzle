@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.9.0';
+window.APP_VERSION = '0.9.1';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -207,7 +207,7 @@ async function spiele(id, n, weiter, von) {
   puzzle.intro(k);
   // allererstes Puzzle: eine Hand zeigt einmal, wie es geht
   if (!S.handGezeigt) { S.handGezeigt = 1; sichern(); const P = puzzle;
-    setTimeout(() => { if (puzzle === P && !P.done && !P.drag) P.zeigeHand(P.hint()); }, RUHIG.matches ? 600 : 2600); }
+    setTimeout(() => { if (puzzle === P && !P.done && !P.drag && !P.pend) P.zeigeHand(P.hint()); }, RUHIG.matches ? 600 : 2600); }
 }
 // fertiges Bild fliegt klein zum Haus-Knopf (dort geht es zum Album)
 function insHaus(src) {

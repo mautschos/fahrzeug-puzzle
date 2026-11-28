@@ -46,6 +46,8 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
     page.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     page.goto(BASE, wait_until="networkidle"); page.wait_for_timeout(400)
+    # Erst-Hand hier aus (eigener Test unten), sonst scrollt ihr Tipp die Leiste mitten im Ziehen
+    page.evaluate("localStorage.setItem('fahrzeug-puzzle.v1', JSON.stringify({ handGezeigt: 1 }))"); page.goto(BASE, wait_until="networkidle"); page.wait_for_timeout(300)
     # Puzzle-Objekt für den Test sichtbar machen (nur im Test)
     page.evaluate("""() => import('./js/puzzle.js').then(m => { const C = m.Puzzle.prototype.layout;
         m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; })""")
