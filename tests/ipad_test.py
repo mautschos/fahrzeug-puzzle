@@ -157,6 +157,15 @@ with sync_playwright() as pw:
     nk = page.evaluate("document.querySelectorAll('#pCredits li').length")
     nb = page.evaluate("fetch('bilder/katalog.json').then(r => r.json()).then(k => k.bilder.filter(b => /^https:/.test(b.quelle)).length)")
     check("Bildnachweis für jedes Foto", nk == nb and nk > 0, f"{nk} Nachweise")
+    page.wait_for_timeout(400)
+    check("Eltern: Status zu Offline und Speicher", "…" not in page.inner_text("#pOffStat") + page.inner_text("#pPersist"), page.inner_text("#pOffStat") + " / " + page.inner_text("#pPersist"))
+    page.screenshot(path=str(OUT / "a7_eltern.png"))
+    alb = "JSON.parse(localStorage.getItem('fahrzeug-puzzle.v1')).album.length"
+    vorher = page.evaluate(alb)
+    page.click("#pReset"); page.wait_for_timeout(100)
+    check("Zurücksetzen fragt erst nach", page.evaluate(alb) == vorher and "Nochmal" in page.inner_text("#pReset"))
+    page.click("#pReset"); page.wait_for_timeout(100)
+    check("Zurücksetzen nach zweitem Tippen", page.evaluate(alb) == 0 and vorher >= 1)
     bad_img = page.evaluate("""() => fetch('bilder/katalog.json').then(r => r.json()).then(async k => {
         const fehl = []; for (const b of k.bilder) for (const u of [b.datei, b.klein]) { const r = await fetch(u, {method: 'HEAD'}); if (!r.ok) fehl.push(u); } return fehl; })""")
     check("Alle Bilddateien vorhanden", not bad_img, ", ".join(bad_img[:3]))
@@ -185,7 +194,9 @@ with sync_playwright() as pw:
     check("Erstes Puzzle: Hand zeigt, wie es geht", p2.evaluate("!!document.querySelector('#s-puzzle .hand')"))
     p2.wait_for_timeout(4600)
     check("Hand verschwindet wieder", p2.evaluate("!document.querySelector('#s-puzzle .hand')"))
-    p2.tap("#bHome"); p2.wait_for_timeout(200)
+    p2.tap("#bHome"); p2.wait_for_timeout(120)
+    check("Rückweg: Brett schrumpft zur Kachel", p2.evaluate("document.querySelectorAll('.klon').length") == 1)
+    p2.wait_for_timeout(700)
     check("Übergang: zurück zum Start ohne Reste", p2.evaluate("!document.querySelector('.klon') && !document.getElementById('s-start').hidden"))
     # Garage: blasses Bild antippen öffnet die Teile-Wahl
     p2.tap("#bAlbum"); p2.wait_for_timeout(200); p2.locator("#albumGrid .tile.offen").nth(3).tap(); p2.wait_for_timeout(800)

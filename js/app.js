@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.9.1';
+window.APP_VERSION = '0.10.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -17,7 +17,7 @@ if (!S.ohneGeist) { S.settings.ghost = false; S.ohneGeist = 1; }   // blasses Hi
 if (!STUFEN.includes(S.last.n)) S.last.n = 24;   // 12 gibt es ab 0.8 nicht mehr
 tonAn(S.settings.sound);
 
-let K = { kategorien: [], bilder: [] };
+let K = { kategorien: [], bilder: [] }, FARBE = {};
 let puzzle = null, aktuell = null;
 const fest = new Fest($('#s-puzzle'));
 
@@ -76,6 +76,7 @@ function marke(el, id) {
 }
 function kachel(b, onclick, heute) {
   const el = document.createElement('button'); el.className = 'tile' + (heute ? ' today' : ''); el.setAttribute('aria-label', b.name); el.dataset.id = b.id;
+  if (FARBE[b.id]) el.style.backgroundColor = FARBE[b.id];   // Grundfarbe des Bildes, bis es geladen ist
   el.innerHTML = `<img alt="" loading="lazy" decoding="async" src="${heute ? b.datei : (b.klein || b.datei)}">`;
   const img = el.querySelector('img'); img.onload = () => el.classList.add('da');
   if (heute) el.insertAdjacentHTML('beforeend', '<span class="sun"><svg><use href="#i-sun"/></svg></span><span class="go"><svg><use href="#i-play"/></svg></span>');
@@ -107,7 +108,7 @@ function ladeStart() {
 let wahl = 24;
 function waehle(id, von) {
   const b = bild(id); aktuell = b; wahl = S.last.n;
-  $('#selImg').src = b.klein || b.datei;
+  $('#selImg').src = b.klein || b.datei; $('#selPic').style.backgroundColor = FARBE[id] || '';
   ladeBild(b.datei).then(i => { if (aktuell === b) $('#selImg').src = i.src; }).catch(() => {});
   const box = $('#selOpts'); box.innerHTML = '';
   const run = S.runs[id], rb = $('#selResume');
@@ -219,7 +220,24 @@ function insHaus(src) {
     $('#bHome').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
   });
 }
-$('#bHome').onclick = () => { startNr++; clearTimeout(festT); if (puzzle) { puzzle.destroy(); puzzle = null; } ladeStart(); show('start'); };
+$('#bHome').onclick = () => {
+  startNr++; clearTimeout(festT);
+  const src = puzzle && puzzle.img && puzzle.img.src, id = aktuell && aktuell.id, bo = $('#board').getBoundingClientRect();
+  if (puzzle) { puzzle.destroy(); puzzle = null; }
+  document.querySelectorAll('.klon').forEach(k => k.remove());
+  ladeStart(); show('start');
+  // Brett schrumpft zurück auf seine Kachel (nur wenn die Kachel zu sehen ist)
+  const t = id && $(`#feed .tile[data-id="${id}"]`), f = $('#feed').getBoundingClientRect();
+  if (!src || !t || RUHIG.matches || !bo.width) return;
+  const r = t.getBoundingClientRect(); if (r.bottom < f.top || r.top > f.bottom) return;
+  const k = document.createElement('div'); k.className = 'klon';
+  Object.assign(k.style, { left: bo.left + 'px', top: bo.top + 'px', width: bo.width + 'px', height: bo.height + 'px', borderRadius: '.6cqw', backgroundImage: `url("${src}")` });
+  document.body.appendChild(k); blende('puzzle', 'start', 280);
+  const ti = t.querySelector('img'); if (ti) ti.style.visibility = 'hidden';
+  k.animate([{ left: k.style.left, top: k.style.top, width: k.style.width, height: k.style.height, borderRadius: '.6cqw' },
+    { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '2cqw' }],
+    { duration: 460, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }).finished.then(() => { k.remove(); if (ti) ti.style.visibility = ''; });
+};
 $('#bEdge').onclick = () => { if (!puzzle) return; const on = puzzle.toggleEdge(); $('#bEdge').classList.toggle('on', on); $('#bEdge').setAttribute('aria-pressed', on); };
 $('#bEye').onclick = () => { if (!puzzle) return; puzzle.peek(true); clearTimeout($('#bEye').t); $('#bEye').t = setTimeout(() => puzzle && puzzle.peek(false), 1800); };
 $('#bHint').onclick = () => { if (puzzle) { puzzle.hint(); ton.tipp(); } };
@@ -250,11 +268,11 @@ halten($('#bAlbumPrint'), () => albumEintrag && pdfBlatt(albumEintrag.id, albumE
 async function pdfBlatt(id, n, datum) {
   const b = bild(id); if (!b) return;
   const box = document.createElement('div');
-  box.className = 'scr'; box.id = 's-pdf'; box.style.cssText = 'background:rgba(40,30,20,.88);z-index:30;display:grid;place-items:center';
-  box.innerHTML = `<div class="parents" style="background:#fff;border-radius:16px;padding:24px;margin:0;max-width:560px">
+  box.className = 'scr'; box.id = 's-pdf'; box.style.cssText = 'background:rgba(31,42,54,.55);z-index:30;display:grid;place-items:center';
+  box.innerHTML = `<div class="dialog">
     <h1>PDF-Blatt</h1><p class="hint">Wird vorbereitet …</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="txtbtn" id="pShare" disabled>Teilen, Mailen oder Drucken</button>
-    <button class="txtbtn" id="pClose" style="background:#CDBFA9;color:#3E3226">Schließen</button></div></div>`;
+    <button class="txtbtn alt" id="pClose">Schließen</button></div></div>`;
   $('#app').appendChild(box);
   box.querySelector('#pClose').onclick = () => box.remove();
   const name = (S.settings.name || '').trim();
@@ -274,6 +292,7 @@ async function pdfBlatt(id, n, datum) {
 halten($('#bGear'), () => {
   $('#pName').value = S.settings.name; $('#pGhost').checked = S.settings.ghost; $('#pSound').checked = S.settings.sound;
   $('#pInfo').textContent = `${Object.keys(S.done).length} Puzzles geschafft · ${K.bilder.length} Bilder · Fassung ${window.APP_VERSION || ''}`;
+  elternStatus();
   const ol = $('#pCredits'); ol.textContent = '';
   for (const b of K.bilder) {
     if (!/^https:\/\//.test(b.quelle || '')) continue;
@@ -293,6 +312,34 @@ $('#pOffline').addEventListener('click', async e => {
   btn.textContent = fehl ? `${fehl} Bilder fehlen, bitte mit Internet nochmal tippen` : 'Alle Bilder gespeichert';
   btn.disabled = false;
 });
+// Spielstand: dauerhaft speichern lassen, Status zeigen, sichern, laden, zurücksetzen
+async function schuetze() { try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) { /* egal */ } }
+async function elternStatus() {
+  try { $('#pPersist').textContent = navigator.storage && navigator.storage.persisted && await navigator.storage.persisted() ? 'Ja' : 'Nein – App über den Home-Bildschirm starten'; }
+  catch (e) { $('#pPersist').textContent = 'unbekannt'; }
+  try { const c = await caches.open('fp-bilder'), n = (await c.keys()).filter(r => !/\/klein\//.test(r.url)).length; $('#pOffStat').textContent = `${Math.min(n, K.bilder.length)} von ${K.bilder.length}`; }
+  catch (e) { $('#pOffStat').textContent = 'unbekannt'; }
+}
+$('#pSichern').addEventListener('click', async () => {
+  const datei = new File([JSON.stringify(S)], `Puzzle-Spielstand ${datumHeute().replace(/\./g, '-')}.json`, { type: 'application/json' });
+  try { if (navigator.canShare && navigator.canShare({ files: [datei] })) { await navigator.share({ files: [datei] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = datei.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
+$('#pLaden').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!d || typeof d !== 'object' || !d.settings || !d.done) throw new Error('kein Spielstand');
+    Object.assign(S, d); sichern(); tonAn(S.settings.sound); startTag = ''; ladeStart(); toast('Spielstand geladen.');
+  } catch (err) { toast('Die Datei ist kein Spielstand.'); }
+});
+$('#pReset').addEventListener('click', e => {
+  const b = e.currentTarget, text = 'Fortschritt und Album zurücksetzen';
+  if (!b.dataset.sicher) { b.dataset.sicher = 1; b.textContent = 'Wirklich alles zurücksetzen? Nochmal tippen'; clearTimeout(b.t);
+    b.t = setTimeout(() => { delete b.dataset.sicher; b.textContent = text; }, 4000); return; }
+  clearTimeout(b.t); delete b.dataset.sicher; b.textContent = text;
+  S.done = {}; S.runs = {}; S.album = []; sichern(); startTag = ''; ladeStart(); toast('Fortschritt und Album sind zurückgesetzt.');
+  $('#pInfo').textContent = `0 Puzzles geschafft · ${K.bilder.length} Bilder · Fassung ${window.APP_VERSION || ''}`;
+});
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
 $('#pGhost').addEventListener('change', e => { S.settings.ghost = e.target.checked; sichern(); if (puzzle) puzzle.setGhost(S.settings.ghost); });
 $('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; tonAn(S.settings.sound); sichern(); });
@@ -301,6 +348,8 @@ $('#pSound').addEventListener('change', e => { S.settings.sound = e.target.check
 (async function () {
   try { K = await (await fetch('bilder/katalog.json', { cache: 'no-cache' })).json(); }
   catch (e) { toast('Bilder konnten nicht geladen werden.'); return; }
+  try { FARBE = await (await fetch('bilder/farben.json')).json(); } catch (e) { /* ohne Farben weiter */ }
+  schuetze();
   mische(); ladeStart(); show('start');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -92,15 +92,38 @@
   <!-- ELTERN: der einzige Bereich mit Text -->
   <section class="scr" id="s-parents" hidden>
     <div class="parents">
-      <h1>Eltern-Bereich</h1>
-      <label>Name auf dem PDF-Blatt<input id="pName" maxlength="40" autocomplete="off" placeholder="z. B. Vorname"></label>
-      <label class="tog"><input type="checkbox" id="pGhost"> Bild blass im Hintergrund zeigen (Hilfe)</label>
-      <label class="tog"><input type="checkbox" id="pSound"> Töne</label>
-      <p class="hint">Der Name bleibt nur auf diesem iPad gespeichert. Zahnrad und Drucker (im Album) reagieren nur, wenn man sie 2 Sekunden gedrückt hält. Keine Werbung, kein Konto, nichts verlässt dieses iPad.</p>
-      <p class="hint" id="pInfo"></p>
-      <button class="txtbtn alt" id="pOffline">Alle Bilder für unterwegs speichern</button>
-      <details class="credits"><summary>Bildnachweise</summary><ol id="pCredits"></ol></details>
-      <button class="txtbtn" data-go="start">Fertig</button>
+      <div class="pkopf"><h1>Eltern</h1><button class="fertig" data-go="start">Fertig</button></div>
+      <div class="vorteile"><span>✓ Keine Werbung</span><span>✓ Kein Konto</span><span>✓ Nichts verlässt dieses iPad</span></div>
+      <h3>Kind</h3>
+      <div class="gruppe">
+        <label class="zeile">Name auf dem PDF-Blatt<input id="pName" maxlength="40" autocomplete="off" placeholder="z. B. Vorname"></label>
+      </div>
+      <h3>Spiel</h3>
+      <div class="gruppe">
+        <label class="zeile">Töne<input type="checkbox" class="schalter" id="pSound"></label>
+        <label class="zeile">Bild blass im Hintergrund<input type="checkbox" class="schalter" id="pGhost"></label>
+      </div>
+      <p class="fuss">Zahnrad und Drucker im Album reagieren nur, wenn man sie 2 Sekunden gedrückt hält.</p>
+      <h3>Offline und Spielstand</h3>
+      <div class="gruppe">
+        <div class="zeile"><span>Bilder offline</span><span class="wert" id="pOffStat">…</span></div>
+        <div class="zeile"><span>Spielstand geschützt</span><span class="wert" id="pPersist">…</span></div>
+        <button class="zeile knopf" id="pOffline">Alle Bilder für unterwegs speichern</button>
+        <button class="zeile knopf" id="pSichern">Spielstand als Datei sichern</button>
+        <label class="zeile knopf">Spielstand aus Datei laden<input type="file" id="pLaden" accept=".json,application/json" hidden></label>
+        <button class="zeile knopf rot" id="pReset">Fortschritt und Album zurücksetzen</button>
+      </div>
+      <h3>Tipps fürs iPad</h3>
+      <div class="gruppe text">
+        <p><b>Wie eine App:</b> In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. So startet das Puzzle im Vollbild, und iOS hebt den Spielstand dauerhaft auf.</p>
+        <p><b>Nicht aus Versehen raus:</b> Einstellungen › Bedienungshilfen › Geführter Zugriff einschalten. Im Puzzle dann dreimal die obere Taste drücken.</p>
+      </div>
+      <h3>Über</h3>
+      <div class="gruppe">
+        <div class="zeile"><span class="wert" id="pInfo"></span></div>
+        <details class="zeile credits"><summary>Bildnachweise</summary><ol id="pCredits"></ol></details>
+      </div>
+      <p class="fuss">Die App liegt auf GitHub Pages. Sie lädt nur die Bilder, speichert alles auf diesem iPad und sendet nichts.</p>
     </div>
   </section>
 
