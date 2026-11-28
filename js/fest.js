@@ -1,7 +1,7 @@
 // Feier nach dem Puzzle: abwechselnd Feuerwerk (Canvas) und Luftballons (zum Zerplatzen antippen).
 import { blip, rausch, weck } from './ton.js';
 
-const FARBEN = ['#FF4D4D', '#FFC83D', '#3A8DFF', '#2FD178', '#FF7AD9', '#B57BFF', '#FFFFFF', '#FF9A3D'];
+const FARBEN = ['#FF4D4D', '#FFB800', '#2F7BFF', '#1FAE5B', '#FF5FC8', '#9B5BFF', '#FF8A00', '#00B7C8'];
 const BALLON = ['#E63946', '#FFB703', '#219EBC', '#2FA866', '#F072B6', '#8E6CEF', '#FB8500'];
 
 export class Fest {
@@ -30,10 +30,10 @@ export class Fest {
     const k = this.last ? Math.min(3, (now - this.last) / 16.67) : 1; this.last = now;
     const { ctx, dpr } = this, W = this.fx.width, H = this.fx.height, g = 0.035 * dpr * k, dr = Math.pow(0.975, k);
     ctx.clearRect(0, 0, W, H);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over';   // heller Hintergrund: kräftige Farben statt Leuchten
     this.rockets = this.rockets.filter(r => {
       r.py = r.y; r.y += r.vy * k; r.vy += g * 1.2;
-      ctx.strokeStyle = 'rgba(255,230,180,.9)'; ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = 'rgba(255,150,40,.9)'; ctx.lineWidth = 2.5 * dpr;
       ctx.beginPath(); ctx.moveTo(r.x, r.py + 10 * dpr); ctx.lineTo(r.x, r.y); ctx.stroke();
       if (r.vy >= -0.5 * dpr || r.y <= r.ty) {
         this.burst(r.x, r.y, 90, Math.random() < .35 ? 'mix' : FARBEN[Math.floor(Math.random() * 6)], 5.6 * dpr);
@@ -52,7 +52,7 @@ export class Fest {
     this.flashes = this.flashes.filter(f => {
       f.life -= 0.08 * k; if (f.life <= 0) return false;
       const rad = (1 - f.life) * 40 * dpr + 8 * dpr, gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rad);
-      gr.addColorStop(0, `rgba(255,250,230,${0.9 * f.life})`); gr.addColorStop(1, 'rgba(255,250,230,0)');
+      gr.addColorStop(0, `rgba(255,200,60,${0.8 * f.life})`); gr.addColorStop(1, 'rgba(255,200,60,0)');
       ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, rad, 0, Math.PI * 2); ctx.fill();
       return true;
     });
@@ -65,8 +65,6 @@ export class Fest {
   feuerwerk() {
     this.size();
     const W = this.fx.width, H = this.fx.height, shots = 9;
-    this.fx.classList.add('night');
-    this.later(() => this.fx.classList.remove('night'), shots * 420 + 2600);
     for (let i = 0; i < shots; i++) this.later(() => {
       this.rockets.push({ x: W * (0.1 + Math.random() * 0.68), y: H, vy: -(10.5 + Math.random() * 2.5) * this.dpr, ty: H * (0.12 + Math.random() * 0.3) });
       blip(300, 900, 0.5, 0, 0.03); this.kick();

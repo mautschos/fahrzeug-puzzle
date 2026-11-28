@@ -33,7 +33,7 @@ def solve(page, limit=None):
         n += 1
     return n
 
-def hold(page, sel, ms=1900):
+def hold(page, sel, ms=2400):
     b = page.locator(sel).bounding_box()
     page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down(); page.wait_for_timeout(ms); page.mouse.up()
 
@@ -79,11 +79,21 @@ with sync_playwright() as pw:
     check("3 Teile eingerastet", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
     page.screenshot(path=str(OUT / "a3_puzzle.png"))
     page.tap("#bHome"); page.wait_for_timeout(200)
-    check("Start zeigt Fortschritt am angefangenen Bild", page.is_visible("#feed .tile:nth-child(2) .pill.tr"))
+    check("Start zeigt Fortschritt am angefangenen Bild", page.is_visible("#feed .tile:nth-child(2) .mark.ring"))
     page.tap("#feed .tile:nth-child(2)"); page.wait_for_timeout(200)
     check("Weiterpuzzeln-Knopf da", page.is_visible("#selResume"))
     page.tap("#selResume"); page.wait_for_timeout(600)
     check("Stand wiederhergestellt (3 gelegt)", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
+
+    # Zweiter Finger darf das gezogene Teil nicht übernehmen
+    zf = page.evaluate("""async () => { const P = window.__puzzle, p = P.pieces.find(x => !x.placed && !x.tray) || P.pieces.find(x => !x.placed), el = p.el, b = el.getBoundingClientRect();
+        const ev = (t, id, X, Y) => (t == 'pointerdown' ? el : window).dispatchEvent(new PointerEvent(t, {pointerId:id, pointerType:'touch', clientX:X, clientY:Y, bubbles:true, isPrimary:id==1}));
+        const w = ms => new Promise(z => setTimeout(z, ms)), x = b.left + b.width/2, y = b.top + b.height/2;
+        ev('pointerdown', 1, x, y); await w(260); for (let i=1;i<=4;i++){ ev('pointermove', 1, x - i*15, y); await w(16); }
+        const fx = p.fx; window.dispatchEvent(new PointerEvent('pointermove', {pointerId:2, pointerType:'touch', clientX:100, clientY:700, bubbles:true}));
+        window.dispatchEvent(new PointerEvent('pointerup', {pointerId:2, pointerType:'touch', clientX:100, clientY:700, bubbles:true}));
+        const ok = Math.abs(p.fx - fx) < 1e-6 && !!P.drag; ev('pointerup', 1, x - 60, y); await w(300); return ok; }""")
+    check("Zweiter Finger stört nicht", zf)
 
     # Hilfen
     page.tap("#bEdge"); page.wait_for_timeout(200)
@@ -101,22 +111,32 @@ with sync_playwright() as pw:
     check("Feuerwerk", lit > 50, f"{lit} Punkte")
     page.screenshot(path=str(OUT / "a4_feuerwerk.png"))
 
-    # PDF über Papa-Knopf (gedrückt halten)
-    hold(page, "#bPrint")
-    page.wait_for_selector("#pShare:not([disabled])", timeout=8000)
-    check("PDF-Blatt vorbereitet", page.is_visible("#pShare"))
-    pdf = page.evaluate("""async () => { const m = await import('./js/pdf.js'); const i = new Image(); i.src = 'bilder/feuerwehr-zeichnung.jpg'; await i.decode();
-        const b = await m.machePdf({ img: i, titel: 'Geschafft!', zeilen: ['Feuerwehrauto · 24 Teile', 'gepuzzelt am 28.11.2026 von Test Ä'] });
-        const t = new TextDecoder('latin1').decode(new Uint8Array(await b.slice(0, 8).arrayBuffer())); return [t, b.size]; }""")
-    check("PDF gültig", pdf[0].startswith("%PDF-1.4") and pdf[1] > 20000, f"{pdf[1]} Bytes")
-    page.screenshot(path=str(OUT / "a5_pdf.png"))
-    page.tap("#pClose")
+    check("Fertig-Bildschirm ohne Drucker", page.query_selector("#doneBar #bPrint") is None)
+    page.wait_for_timeout(1600)
+    check("Weiter-Knopf erscheint", page.evaluate("getComputedStyle(document.getElementById('doneBar')).opacity") == "1")
 
-    # Album
+    # Album, dort PDF über Drucker (gedrückt halten)
     page.tap("#bHome"); page.wait_for_timeout(200)
     page.tap("#bAlbum"); page.wait_for_timeout(200)
     check("Album enthält das Puzzle", page.evaluate("document.querySelectorAll('#albumGrid .tile').length") == 1)
+    page.tap("#albumGrid .tile"); page.wait_for_timeout(300)
+    hold(page, "#bAlbumPrint")
+    page.wait_for_selector("#pShare:not([disabled])", timeout=8000)
+    check("PDF-Blatt vorbereitet", page.is_visible("#pShare"))
+    pdf = page.evaluate("""async () => { const m = await import('./js/pdf.js'); const i = new Image(); i.src = 'bilder/feuerwehr-zeichnung.jpg'; await i.decode();
+        const b = await m.machePdf({ img: i, titel: 'Geschafft!', zeilen: ['Feuerwehrauto · 24 Teile', 'gepuzzelt am 28.11.2026 von Test Ä'], fuss: 'Foto: Test, CC BY-SA 4.0, Wikimedia Commons (verkleinert). https://commons.wikimedia.org/wiki/File:Test.jpg' });
+        const t = new TextDecoder('latin1').decode(new Uint8Array(await b.arrayBuffer())); return [t.slice(0, 8), b.size, t.includes('CC BY-SA 4.0')]; }""")
+    check("PDF gültig mit Bildnachweis", pdf[0].startswith("%PDF-1.4") and pdf[1] > 20000 and pdf[2], f"{pdf[1]} Bytes")
+    page.screenshot(path=str(OUT / "a5_pdf.png"))
+    page.tap("#pClose"); page.tap("#bAlbumClose")
     page.click("#s-album [data-go=start]")
+    page.tap("#bAlbum"); page.wait_for_timeout(200); check("Album öffnet ohne alte Großansicht", page.evaluate("document.getElementById('albumBig').hidden")); page.click("#s-album [data-go=start]")
+
+    # Mehrfachtippen auf Start erzeugt nur ein Puzzle
+    page.tap("#feed .tile:nth-child(5)"); page.wait_for_timeout(200); page.tap("#selOpts .pz:nth-child(1)")
+    page.evaluate("() => { const b = document.getElementById('bGo'); b.click(); b.click(); b.click(); }"); page.wait_for_timeout(1200)
+    check("Dreifach-Tipp: genau ein Puzzle", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 12)
+    page.tap("#bHome"); page.wait_for_timeout(200)
 
     # 150 Teile: Aufbauzeit
     page.tap("#feed .tile.today"); page.wait_for_timeout(200)

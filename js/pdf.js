@@ -14,12 +14,17 @@ async function jpeg(img, maxW = 1600) {
   return { data: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height };
 }
 
-export async function machePdf({ img, titel, zeilen }) {
+export async function machePdf({ img, titel, zeilen, fuss = '' }) {
   const J = await jpeg(img);
   const PW = 595.28, PH = 841.89, M = 40;
   const iw = PW - 2 * M, ih = iw * J.h / J.w, iy = PH - 150 - ih;
   let text = `BT /F2 34 Tf ${M} ${PH - 95} Td (${latin(titel)}) Tj ET\n`;
   zeilen.forEach((z, i) => { text += `BT /F1 15 Tf ${M} ${(iy - 34 - i * 22).toFixed(2)} Td (${latin(z)}) Tj ET\n`; });
+  // Bildnachweis klein unten (Pflicht bei CC BY / CC BY-SA), bei Bedarf zweizeilig
+  const fz = []; let l = '';
+  for (const w of fuss.split(' ')) { if ((l + ' ' + w).length > 120 && l) { fz.push(l); l = w; } else l = l ? l + ' ' + w : w; }
+  if (l) fz.push(l);
+  fz.forEach((z, i) => { text += `BT /F1 7 Tf ${M} ${(28 + (fz.length - 1 - i) * 9).toFixed(2)} Td (${latin(z)}) Tj ET\n`; });
   const content = `q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${M} ${iy.toFixed(2)} cm /Im1 Do Q\n` +
     `0.85 0.78 0.66 RG 1 w ${M} ${(iy - 12).toFixed(2)} m ${PW - M} ${(iy - 12).toFixed(2)} l S\n` + text;
 

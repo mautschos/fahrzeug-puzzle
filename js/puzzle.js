@@ -2,8 +2,6 @@
 // Jedes Teil ist ein eigenes <canvas>, das einmal gezeichnet und dann nur noch verschoben wird (schnell auf dem iPad).
 
 const MR = 0.28;          // Nasen-Rand: so viel ragt eine Nase höchstens über das Quadrat hinaus (Anteil der Teilgröße)
-const SNAP = 0.16;        // Einrast-Radius als Anteil der Teilgröße ...
-const SNAP_MIN = 0.012;   // ... aber mindestens so viel der Bildschirmbreite (wichtig bei 150 kleinen Teilen)
 
 export function rnd(seed) {
   return function () {
@@ -86,8 +84,8 @@ export class Puzzle {
   layout() {
     const W = this.sec.clientWidth, H = this.sec.clientHeight, u = W / 100, v = H / 100;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const tray = { x: 84 * u, y: 12 * v, w: 14 * u, h: 86 * v };
-    const area = { x: 2 * u, y: 12 * v, w: tray.x - 4 * u, h: 86 * v };
+    const tray = { x: 84 * u, y: 14 * v, w: 14 * u, h: 84 * v };
+    const area = { x: 2 * u, y: 14 * v, w: tray.x - 4 * u, h: 84 * v };
     const s = Math.min(area.w / this.cols, area.h / this.rows);
     const bw = s * this.cols, bh = s * this.rows;
     const bx = area.x + (area.w - bw) / 2, by = area.y + (area.h - bh) / 2;
@@ -207,12 +205,13 @@ export class Puzzle {
     clearTimeout(this.holdT);
     this.holdT = setTimeout(() => {   // still gehalten (Finger kaum bewegt, Leiste nicht gescrollt) -> Teil nehmen
       const q = this.pend;
-      if (q && q.p === p && Math.hypot(q.lx - q.x, q.ly - q.y) < 7 && Math.abs(this.scroll.scrollTop - q.top) < 3)
+      if (q && q.p === p && Math.hypot(q.lx - q.x, q.ly - q.y) < 12 && Math.abs(this.scroll.scrollTop - q.top) < 4)
         this.start(p, { clientX: q.lx, clientY: q.ly, pointerId: q.id });
-    }, 280);
+    }, 220);
   }
   start(p, e) {
-    this.pend = null; this.drag = { p };
+    this.pend = null; this.drag = { p, id: e.pointerId };
+    p.el.classList.add('lift'); setTimeout(() => p.el.classList.remove('lift'), 170);   // Größenwechsel weich
     p.el.classList.add('drag'); p.el.classList.remove('wig');
     p.tray = false; this.reslot();
     p.el.style.zIndex = ++this.z;
@@ -233,27 +232,34 @@ export class Puzzle {
       if (e.pointerId !== q.id) return;
       const dx = e.clientX - q.x, dy = e.clientY - q.y;
       q.lx = e.clientX; q.ly = e.clientY;
-      if (q.mouse ? Math.hypot(dx, dy) > 4 : (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 0.8)) { clearTimeout(this.holdT); this.start(q.p, e); return; }
-      if (!q.mouse && Math.abs(dy) > 8) { clearTimeout(this.holdT); this.pend = null; }   // senkrecht: Safari scrollt
+      if (q.mouse ? Math.hypot(dx, dy) > 4 : (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 0.7)) { clearTimeout(this.holdT); this.start(q.p, e); return; }
+      if (!q.mouse && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) { clearTimeout(this.holdT); this.pend = null; }   // senkrecht: Safari scrollt
       return;
     }
-    if (this.drag) this.moveTo(e);
+    if (this.drag && e.pointerId === this.drag.id) this.moveTo(e);
   }
   pup(e) {
+    if (this.drag && e.pointerId !== this.drag.id) return;   // zweiter Finger: ignorieren
+    if (this.pend && e.pointerId !== this.pend.id) return;
     clearTimeout(this.holdT);
     this.pend = null;
     if (!this.drag) return;
     const p = this.drag.p, q = this.ptr(e), G = this.G; this.drag = null;
     p.el.classList.remove('drag');
-    const cx = p.fx * G.W, cy = p.fy * G.H, t = this.target(p);
-    if (Math.hypot(cx - t[0], cy - t[1]) < Math.max(G.s * SNAP, G.W * SNAP_MIN)) {
+    const cx = p.fx * G.W, cy = p.fy * G.H, t = this.target(p), n = this.pieces.length;
+    const tol = Math.max(G.s * (n <= 12 ? 0.4 : n <= 24 ? 0.33 : n <= 48 ? 0.28 : 0.24), G.W * 0.034);   // großzügig, mind. ca. 40 px
+    if (Math.hypot(cx - t[0], cy - t[1]) < tol) {
       p.placed = true; p.el.classList.add('placed', 'snapin'); p.el.style.zIndex = 1;
       this.cb.snap && this.cb.snap();
       this.einrasten(p);
+      if (this.edgeOnly && p.edge && this.pieces.every(x => !x.edge || x.placed)) {   // Rahmen fertig: feiern, Filter aus
+        this.edgeOnly = false; this.cb.edgeDone && this.cb.edgeDone();
+      }
     } else if (q[0] > G.tray.x - G.u) {
       p.tray = true;
     } else {
-      p.fx = Math.min(.96, Math.max(.02, p.fx)); p.fy = Math.min(.97, Math.max(.1, p.fy));
+      const hx = G.F * 0.3 / G.W, hy = G.F * 0.3 / G.H;   // ganz sichtbar, nicht unter der Kopfzeile, nicht in der Leiste
+      p.fx = Math.min((G.tray.x - G.u) / G.W - hx, Math.max(hx, p.fx)); p.fy = Math.min(1 - hy, Math.max(G.tray.y / G.H + hy * .5, p.fy));
       p.jump = true;   // liegt dort, wo es losgelassen wurde: kein Nachrutschen, nur ein feines Absetzen (CSS)
     }
     this.reslot(); this.pieces.forEach(x => this.place(x)); this.progress();
@@ -268,13 +274,13 @@ export class Puzzle {
       p.el.classList.remove('flash'); void p.el.offsetWidth; p.el.classList.add('flash');
       const n = 12;
       for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + Math.random() * .5, d = s * (.6 + Math.random() * .4), z = Math.max(6, s * (.09 + Math.random() * .06));
+        const a = (k / n) * Math.PI * 2 + Math.random() * .5, d = Math.max(s, 60) * (.6 + Math.random() * .4), z = Math.max(10, s * (.09 + Math.random() * .06));
         const sp = document.createElement('i'); sp.className = 'spark' + (k % 3 ? '' : ' w');
         Object.assign(sp.style, { left: x + 'px', top: y + 'px', width: z + 'px', height: z + 'px' });
         sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d + 'px');
         this.layer.appendChild(sp); setTimeout(() => sp.remove(), 650);
       }
-    }, 200);
+    }, 60);
     setTimeout(() => p.el.classList.remove('snapin', 'flash'), 900);
   }
 

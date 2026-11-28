@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [12, 24, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.6.1';
+window.APP_VERSION = '0.7.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -36,12 +36,12 @@ function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(
 function halten(btn, fn) {
   let t = null;
   const ende = () => { clearTimeout(t); btn.classList.remove('holding'); };
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('holding'); t = setTimeout(() => { ende(); fn(); }, 1600); });
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('holding'); t = setTimeout(() => { ende(); fn(); }, 2000); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, ende));
   btn.addEventListener('contextmenu', e => e.preventDefault());
 }
 document.addEventListener('pointerdown', weck, { capture: true });
-document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { ladeStart(); show(g.dataset.go); } });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { $('#albumBig').hidden = true; ladeStart(); show(g.dataset.go); } });
 
 // ---------- Start: alle Puzzles gemischt ----------
 // Reihenfolge: reihum aus den Sorten (Feuerwehr, Auto, Bagger, Zug …), damit es bunt gemischt ist. Immer gleich, damit man Bilder wiederfindet.
@@ -54,21 +54,39 @@ function mische() {
 }
 function tagesBild() { return MIX[hash(new Date().toDateString()) % MIX.length]; }
 function fortschritt(id) { const r = S.runs[id]; return r && r.state ? Math.round(100 * r.state.placed.filter(Boolean).length / r.n) : (r ? 0 : null); }
+// Fortschritt als kleiner Ring (ohne Zahl), geschafft als Stern
+function marke(el, id) {
+  el.querySelectorAll('.mark').forEach(m => m.remove());
+  const p = fortschritt(id);
+  if (p !== null) el.insertAdjacentHTML('beforeend', `<span class="mark ring" style="--p:${Math.max(6, p)}"></span>`);
+  else if (S.done[id]) el.insertAdjacentHTML('beforeend', '<span class="mark star"><svg><use href="#i-star"/></svg></span>');
+}
 function kachel(b, onclick, heute) {
-  const el = document.createElement('button'); el.className = 'tile' + (heute ? ' today' : ''); el.setAttribute('aria-label', b.name);
-  el.innerHTML = `<img alt="" loading="lazy" src="${heute ? b.datei : (b.klein || b.datei)}">`;
-  if (heute) el.insertAdjacentHTML('beforeend', '<span class="pill big tl"><svg><use href="#i-sun"/></svg>Heute</span><span class="go"><svg><use href="#i-play"/></svg></span>');
-  const p = fortschritt(b.id);
-  if (p !== null) el.insertAdjacentHTML('beforeend', `<span class="pill tr">${p} %</span>`);
-  else if (S.done[b.id]) el.insertAdjacentHTML('beforeend', '<span class="pill tr done"><svg><use href="#i-star"/></svg></span>');
+  const el = document.createElement('button'); el.className = 'tile' + (heute ? ' today' : ''); el.setAttribute('aria-label', b.name); el.dataset.id = b.id;
+  el.innerHTML = `<img alt="" loading="lazy" decoding="async" src="${heute ? b.datei : (b.klein || b.datei)}">`;
+  const img = el.querySelector('img'); img.onload = () => el.classList.add('da');
+  if (heute) el.insertAdjacentHTML('beforeend', '<span class="sun"><svg><use href="#i-sun"/></svg></span><span class="go"><svg><use href="#i-play"/></svg></span>');
+  marke(el, b.id);
   el.onclick = onclick;
   return el;
 }
+// Start einmal aufbauen; bei Rückkehr nur Marken und Reihenfolge anpassen (kein Flackern, Bilder bleiben geladen)
+let startTag = '';
 function ladeStart() {
-  const f = $('#feed'), y = f.scrollTop, t = tagesBild(); f.innerHTML = '';
-  f.appendChild(kachel(t, () => waehle(t.id), true));
-  MIX.forEach(b => { if (b !== t) f.appendChild(kachel(b, () => waehle(b.id))); });
-  f.scrollTop = y;
+  const f = $('#feed'), t = tagesBild(), tag = new Date().toDateString();
+  if (startTag !== tag) {
+    startTag = tag; f.innerHTML = '';
+    f.appendChild(kachel(t, () => waehle(t.id), true));
+    MIX.forEach(b => { if (b !== t) f.appendChild(kachel(b, () => waehle(b.id))); });
+  }
+  const tiles = [...f.querySelectorAll('.tile:not(.today)')];
+  tiles.forEach(el => marke(el, el.dataset.id));
+  marke(f.querySelector('.tile.today'), t.id);
+  // angefangene Puzzles direkt hinter das Tagespuzzle, zuletzt gespielte zuerst
+  const lauf = tiles.filter(el => S.runs[el.dataset.id]).sort((a, b) => (S.runs[b.dataset.id].t || 0) - (S.runs[a.dataset.id].t || 0));
+  const rest = tiles.filter(el => !S.runs[el.dataset.id]).sort((a, b) => MIX.indexOf(bild(a.dataset.id)) - MIX.indexOf(bild(b.dataset.id)));
+  const soll = [...lauf, ...rest];
+  if (soll.some((el, i) => tiles[i] !== el)) soll.forEach(el => f.appendChild(el));
 }
 
 // ---------- Teile wählen ----------
@@ -78,11 +96,10 @@ function waehle(id) {
   const b = bild(id); aktuell = b; wahl = S.last.n;
   $('#selImg').src = b.klein || b.datei;
   ladeBild(b.datei).then(i => { if (aktuell === b) $('#selImg').src = i.src; }).catch(() => {});
-  $('#selName').textContent = b.name;
   const box = $('#selOpts'); box.innerHTML = '';
   const run = S.runs[id], rb = $('#selResume');
   rb.hidden = !run;
-  if (run) { rb.querySelector('span').textContent = `Weiterpuzzeln · ${fortschritt(id)} %`; rb.onclick = () => spiele(id, run.n, true); }
+  if (run) { rb.querySelector('.ring').style.setProperty('--p', Math.max(6, fortschritt(id))); rb.onclick = () => spiele(id, run.n, true); }
   STUFEN.forEach(n => {
     const o = document.createElement('button');
     o.className = 'pz'; o.dataset.n = n; o.setAttribute('aria-label', n + ' Teile');
@@ -122,33 +139,40 @@ function zeichneRaster(c, r) {
 }
 
 // ---------- Puzzle ----------
+let startNr = 0, festT = 0;
 async function spiele(id, n, weiter) {
-  const b = bild(id); aktuell = b;
+  const nr = ++startNr, b = bild(id); aktuell = b;   // schnelles Mehrfachtippen: nur der letzte Start zählt
   if (puzzle) { puzzle.destroy(); puzzle = null; }
-  fest.stop();
+  clearTimeout(festT); fest.stop();
   let run = weiter ? S.runs[id] : null;
-  if (!run) { run = { n, seed: (Date.now() ^ hash(id)) & 0xffffff, state: null }; }
-  S.last.n = run.n; S.runs[id] = run; sichern();
-  show('puzzle');
-  $('#bEdge').classList.remove('on');
-  const img = await ladeBild(b.datei);
+  if (!run) { run = { n, seed: (Date.now() ^ hash(id)) & 0xffffff, state: null }; }   // erst beim ersten Zug speichern
+  S.last.n = run.n; sichern();
+  show('puzzle'); $('#s-puzzle').classList.add('laedt');
+  $('#bEdge').classList.remove('on'); $('#progFill').style.width = '0';
+  let img;
+  try { img = await ladeBild(b.datei); }
+  catch (e) { try { img = await ladeBild(b.klein); } catch (e2) { img = null; } }
+  if (nr !== startNr) return;
+  $('#s-puzzle').classList.remove('laedt');
+  if (!img) { toast('Bild konnte nicht geladen werden.'); ladeStart(); show('start'); return; }
   puzzle = new Puzzle({
     root: $('#s-puzzle'), img, n: run.n, seed: run.seed, saved: run.state, ghost: S.settings.ghost,
     cb: {
       touch: weck, pick: ton.nehmen, snap: ton.klick,
       progress: f => { $('#progFill').style.width = (f * 100) + '%'; },
-      change: st => { run.state = st; sichern(); },
+      change: st => { run.state = st; run.t = Date.now(); S.runs[id] = run; sichern(); },
+      edgeDone: () => { $('#bEdge').classList.remove('on'); $('#bEdge').setAttribute('aria-pressed', false); ton.fertig(); },
       done: () => {
         delete S.runs[id];
         S.done[id] = { n: run.n, datum: datumHeute() };
         S.album = S.album.filter(a => a.id !== id); S.album.unshift({ id, n: run.n, datum: datumHeute() });
-        sichern(); ton.fertig(); setTimeout(() => fest.los(), 900);
+        sichern(); ton.fertig(); festT = setTimeout(() => fest.los(), 1400);   // erst das fertige Bild zeigen
       },
     },
   });
   puzzle.img = img;
 }
-$('#bHome').onclick = () => { if (puzzle) { puzzle.destroy(); puzzle = null; } ladeStart(); show('start'); };
+$('#bHome').onclick = () => { startNr++; clearTimeout(festT); if (puzzle) { puzzle.destroy(); puzzle = null; } ladeStart(); show('start'); };
 $('#bEdge').onclick = () => { if (!puzzle) return; const on = puzzle.toggleEdge(); $('#bEdge').classList.toggle('on', on); $('#bEdge').setAttribute('aria-pressed', on); };
 $('#bEye').onclick = () => { if (!puzzle) return; puzzle.peek(true); clearTimeout($('#bEye').t); $('#bEye').t = setTimeout(() => puzzle && puzzle.peek(false), 1800); };
 $('#bHint').onclick = () => { if (puzzle) { puzzle.hint(); ton.tipp(); } };
@@ -156,13 +180,13 @@ $('#bNext').onclick = () => {
   const i = MIX.indexOf(aktuell), nx = MIX[(i + 1) % MIX.length];
   spiele(nx.id, S.last.n, false);
 };
-halten($('#bPrint'), () => pdfBlatt(aktuell.id, S.done[aktuell.id] ? S.done[aktuell.id].n : S.last.n, datumHeute()));
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (puzzle) puzzle.layout(); if (!$('#s-select').hidden) setzeWahl(wahl); }, 150); });
 
 // ---------- Album ----------
-$('#bAlbum').onclick = () => {
+$('#bAlbum').onclick = () => { $('#albumBig').hidden = true;
   const g = $('#albumGrid'); g.innerHTML = '';
   S.album.forEach(a => { const b = bild(a.id); if (b) g.appendChild(kachel(b, () => albumGross(a))); });
+  g.querySelectorAll('.mark').forEach(m => m.remove());
   show('album');
 };
 let albumEintrag = null;
@@ -186,7 +210,8 @@ async function pdfBlatt(id, n, datum) {
   const zeilen = [`${b.name} · ${n} Teile`, `gepuzzelt am ${datum}` + (name ? ` von ${name}` : '')];
   try {
     const img = await ladeBild(b.datei);
-    const blob = await machePdf({ img, titel: 'Geschafft!', zeilen });
+    const fuss = /^https:/.test(b.quelle || '') ? `Foto: ${b.urheber}, ${b.lizenz}, Wikimedia Commons (verkleinert). ${b.quelle}` : '';
+    const blob = await machePdf({ img, titel: 'Geschafft!', zeilen, fuss });
     const datei = `Puzzle ${b.name} ${datum.replace(/\./g, '-')}.pdf`;
     box.querySelector('.hint').textContent = zeilen.join(' · ');
     const sb = box.querySelector('#pShare'); sb.disabled = false;
@@ -201,9 +226,8 @@ halten($('#bGear'), () => {
   const ol = $('#pCredits'); ol.textContent = '';
   for (const b of K.bilder) {
     if (!/^https:\/\//.test(b.quelle || '')) continue;
-    const li = document.createElement('li'), a = document.createElement('a');
-    a.href = b.quelle; a.target = '_blank'; a.rel = 'noopener'; a.textContent = b.name;
-    li.append(a, ` · ${b.urheber} · ${b.lizenz} · Wikimedia Commons`); ol.append(li);
+    const li = document.createElement('li');
+    li.textContent = `${b.name} · ${b.urheber} · ${b.lizenz} · Wikimedia Commons, verkleinert · ${b.quelle.replace('https://', '')}`; ol.append(li);
   }
   show('parents');
 });
@@ -220,8 +244,7 @@ $('#pOffline').addEventListener('click', async e => {
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
 $('#pGhost').addEventListener('change', e => { S.settings.ghost = e.target.checked; sichern(); if (puzzle) puzzle.setGhost(S.settings.ghost); });
-$('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; if (!S.ohneGeist) { S.settings.ghost = false; S.ohneGeist = 1; }   // blasses Hintergrundbild ab 0.6 aus
-tonAn(S.settings.sound); sichern(); });
+$('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; tonAn(S.settings.sound); sichern(); });
 
 // ---------- Start der App ----------
 (async function () {

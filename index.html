@@ -53,11 +53,9 @@
     <div class="sel">
       <div class="big"><div class="sel-pic" id="selPic" role="button" aria-label="Los geht's"><img id="selImg" alt=""><canvas id="selGrid" aria-hidden="true"></canvas></div></div>
       <div class="panel">
-        <h2>Wie viele Teile?</h2>
-        <p id="selName"></p>
-        <button class="resume" id="selResume" hidden><svg><use href="#i-play"/></svg><span>Weiterpuzzeln</span></button>
+        <button class="resume" id="selResume" hidden aria-label="Weiterpuzzeln"><span class="ring"></span><svg><use href="#i-play"/></svg></button>
         <div class="pzs" id="selOpts"></div>
-        <button class="btn" id="bGo"><svg><use href="#i-play"/></svg>Los geht's</button>
+        <button class="btn" id="bGo" aria-label="Los geht's"><svg><use href="#i-play"/></svg></button>
       </div>
     </div>
   </section>
@@ -66,8 +64,8 @@
   <section class="scr" id="s-puzzle" hidden>
     <button class="rb" id="bHome" style="left:2cqw" aria-label="Zum Start"><svg><use href="#i-home"/></svg></button>
     <div class="prog" aria-hidden="true"><i id="progFill"></i></div>
-    <button class="rb" id="bEye" style="right:17.4cqw" aria-label="Ganzes Bild zeigen"><svg><use href="#i-eye"/></svg></button>
-    <button class="rb" id="bEdge" style="right:9.7cqw" aria-label="Nur Randteile" aria-pressed="false"><svg><use href="#i-edge"/></svg></button>
+    <button class="rb" id="bEye" style="right:20cqw" aria-label="Ganzes Bild zeigen"><svg><use href="#i-eye"/></svg></button>
+    <button class="rb" id="bEdge" style="right:11cqw" aria-label="Nur Randteile" aria-pressed="false"><svg><use href="#i-edge"/></svg></button>
     <button class="rb" id="bHint" style="right:2cqw" aria-label="Tipp"><svg><use href="#i-bulb"/></svg></button>
     <canvas id="board"></canvas>
     <div id="tray"><div id="trayScroll"><div id="traySpace"></div></div></div>
@@ -76,14 +74,13 @@
     <canvas id="fx" aria-hidden="true"></canvas>
     <div id="balloons" aria-hidden="true"></div>
     <div id="doneBar">
-      <button class="rb hold" id="bPrint" aria-label="Eltern: gedrückt halten zum Drucken oder Mailen"><svg><use href="#i-print"/></svg><i class="ring"></i></button>
       <button id="bNext" aria-label="Nächstes Puzzle"><svg><use href="#i-next"/></svg></button>
     </div>
   </section>
 
   <!-- ALBUM: alle geschafften Puzzles -->
   <section class="scr" id="s-album" hidden>
-    <header class="top"><button class="cb" data-go="start" aria-label="Zurück"><svg><use href="#i-back"/></svg></button><h1 class="ttl">Album</h1></header>
+    <header class="top"><button class="cb" data-go="start" aria-label="Zurück"><svg><use href="#i-back"/></svg></button><span class="ttl-ic"><svg><use href="#i-album"/></svg></span></header>
     <div class="feed" id="albumGrid"></div>
     <div id="albumBig" hidden>
       <img alt="">
@@ -99,7 +96,7 @@
       <label>Name auf dem PDF-Blatt<input id="pName" maxlength="40" autocomplete="off" placeholder="z. B. Vorname"></label>
       <label class="tog"><input type="checkbox" id="pGhost"> Bild blass im Hintergrund zeigen (Hilfe)</label>
       <label class="tog"><input type="checkbox" id="pSound"> Töne</label>
-      <p class="hint">Der Name bleibt nur auf diesem iPad gespeichert. Drucker-Knopf und Zahnrad reagieren nur, wenn man sie 2 Sekunden gedrückt hält.</p>
+      <p class="hint">Der Name bleibt nur auf diesem iPad gespeichert. Zahnrad und Drucker (im Album) reagieren nur, wenn man sie 2 Sekunden gedrückt hält. Keine Werbung, kein Konto, nichts verlässt dieses iPad.</p>
       <p class="hint" id="pInfo"></p>
       <button class="txtbtn alt" id="pOffline">Alle Bilder für unterwegs speichern</button>
       <details class="credits"><summary>Bildnachweise</summary><ol id="pCredits"></ol></details>
