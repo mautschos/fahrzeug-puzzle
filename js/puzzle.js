@@ -49,7 +49,7 @@ export class Puzzle {
     for (let i = 0; i < this.cols * this.rows; i++) {
       const r = Math.floor(i / this.cols), c = i % this.cols;
       const el = document.createElement('canvas'); el.className = 'pc';
-      const p = { i, r, c, el, placed: false, tray: true, fx: .5, fy: .5, slot: 0,
+      const p = { i, r, c, el, placed: false, tray: true, fx: .5, fy: .5, slot: 0, fehl: 0,
         edge: r === 0 || c === 0 || r === this.rows - 1 || c === this.cols - 1 };
       this.pieces.push(p); this.bind(p);
     }
@@ -68,15 +68,19 @@ export class Puzzle {
     window.addEventListener('pointermove', this.onMove);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onUp);
+    // jede Berührung setzt die Hilfe-Uhr zurück
+    this.onDown = () => this.ruhe(); this.sec.addEventListener('pointerdown', this.onDown, true);
     this.layout();
     this.progress();
+    this.ruhe();
   }
 
   destroy() {
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onUp);
-    clearTimeout(this.holdT);
+    clearTimeout(this.holdT); clearTimeout(this.idleT); this.handWeg();
+    this.sec.removeEventListener('pointerdown', this.onDown, true);
     clearTimeout(this.hintT); this.glow.classList.remove('on'); this.sec.classList.remove('done');
     this.introEnde && this.introEnde();
     this.layer.innerHTML = ''; this.scroll.querySelectorAll('.pc').forEach(x => x.remove());
@@ -259,7 +263,7 @@ export class Puzzle {
     this.pend = null; this.drag = { p, id: e.pointerId };
     // Größenwechsel Leiste -> Brett weich: Teil startet in Leistengröße unter dem Finger und wächst in 0,18 s
     const von = p.tray ? this.G.ts : 1;
-    p.el.classList.add('drag'); p.el.classList.remove('wig');
+    p.el.classList.add('drag'); p.el.getAnimations().forEach(a => { if (a.id === 'wig') a.cancel(); });
     p.tray = false; this.reslot();
     p.el.style.zIndex = ++this.z;
     try { p.el.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
@@ -303,8 +307,8 @@ export class Puzzle {
     const cx = p.fx * G.W, cy = p.fy * G.H, t = this.target(p), n = this.pieces.length;
     const tol = Math.max(G.s * (n <= 12 ? 0.4 : n <= 24 ? 0.33 : n <= 48 ? 0.28 : 0.24), G.W * 0.034);   // großzügig, mind. ca. 40 px
     if (Math.hypot(cx - t[0], cy - t[1]) < tol) {
-      p.placed = true; p.el.classList.add('placed', 'snapin'); p.el.style.zIndex = 1;
-      this.cb.snap && this.cb.snap();
+      p.placed = true; p.el.classList.add('placed', 'snapin'); p.el.style.zIndex = 1; p.fehl = 0;
+      this.cb.snap && this.cb.snap(this.pieces.filter(x => x.placed).length / n);
       p.zoom = 1.08; setTimeout(() => { p.zoom = 1; this.place(p); }, 150);   // kurzes Aufploppen, dann federn
       this.einrasten(p);
       if (this.edgeOnly && p.edge && this.pieces.every(x => !x.edge || x.placed)) {   // Rahmen fertig: feiern, Filter aus
@@ -316,6 +320,9 @@ export class Puzzle {
       const hx = G.F * 0.3 / G.W, hy = G.F * 0.3 / G.H;   // ganz sichtbar, nicht unter der Kopfzeile, nicht in der Leiste
       p.fx = Math.min((G.tray.x - G.u) / G.W - hx, Math.max(hx, p.fx)); p.fy = Math.min(1 - hy, Math.max(G.tray.y / G.H + hy * .5, p.fy));
       // bleibt genau dort liegen; nur das leichte Anheben geht in 0,25 s zurück
+      // zweimal danebengelegt: Platz zeigen (nur wenn es auf dem Brett lag)
+      const aufBrett = cx > G.bx && cx < G.bx + G.bw && cy > G.by && cy < G.by + G.bh;
+      if (aufBrett && ++p.fehl >= 2) { p.fehl = 0; setTimeout(() => { if (!p.placed && !this.drag) { this.hint(p); this.cb.tipp && this.cb.tipp(); } }, 350); }
     }
     this.reslot(); this.pieces.forEach(x => this.place(x)); this.progress();
     this.cb.change && this.cb.change(this.state());
@@ -340,8 +347,14 @@ export class Puzzle {
   }
 
   finish() {
-    this.done = true; this.glow.classList.remove('on');
-    setTimeout(() => { this.drawBoard(1); this.sec.classList.add('done'); this.cb.done && this.cb.done(); }, 300);
+    this.done = true; this.glow.classList.remove('on'); clearTimeout(this.idleT); this.handWeg();
+    setTimeout(() => {
+      this.drawBoard(1); this.sec.classList.add('done'); this.cb.done && this.cb.done();
+      // Glanz läuft einmal übers fertige Bild
+      const G = this.G, gl = document.createElement('div'); gl.className = 'glanz';
+      Object.assign(gl.style, { left: G.bx + 'px', top: G.by + 'px', width: G.bw + 'px', height: G.bh + 'px' });
+      this.sec.appendChild(gl); setTimeout(() => gl.remove(), 1700);
+    }, 300);
   }
 
   progress() {
@@ -358,17 +371,54 @@ export class Puzzle {
   toggleEdge() { this.edgeOnly = !this.edgeOnly; this.reslot(); this.pieces.forEach(p => this.place(p)); return this.edgeOnly; }
   peek(on) { if (!this.done) this.drawBoard(on ? 1 : (this.ghost ? 0.16 : 0)); }
   setGhost(on) { this.ghost = on; this.peek(false); }
-  hint() {
+  hint(p) {
     const open = this.order.filter(p => !p.placed && !p.el.classList.contains('gone'));
-    if (!open.length) return;
+    if (!open.length) return null;
     const near = p => this.pieces.some(q => q.placed && Math.abs(q.r - p.r) + Math.abs(q.c - p.c) === 1);
-    const next = open.find(p => !p.tray) || open.find(near) || open.find(p => p.edge) || open[0];
+    const next = p || open.find(p => !p.tray) || open.find(near) || open.find(p => p.edge) || open[0];
     if (next.tray) this.scroll.scrollTo({ top: Math.max(0, this.G.slotH * (Math.floor(next.slot / this.G.tcols) - 1)), behavior: 'smooth' });
-    next.el.classList.remove('wig'); void next.el.offsetWidth; next.el.classList.add('wig');
+    this.wig(next);
     const G = this.G;
     Object.assign(this.glow.style, { left: G.bx + next.c * G.s + 'px', top: G.by + next.r * G.s + 'px', width: G.s + 'px', height: G.s + 'px' });
     this.glow.classList.add('on');
     clearTimeout(this.hintT);
-    this.hintT = setTimeout(() => { this.glow.classList.remove('on'); next.el.classList.remove('wig'); }, 2200);
+    this.hintT = setTimeout(() => this.glow.classList.remove('on'), 2400);
+    return next;
   }
+  // Wackeln um die eigene Mitte: per Animation, die zur Lage dazukommt (CSS rotate würde das Teil um eine falsche Mitte schwenken)
+  wig(p) {
+    p.el.getAnimations().forEach(a => { if (a.id === 'wig') a.cancel(); });
+    const a = p.el.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(0deg)' }],
+      { duration: 480, iterations: 3, easing: 'ease-in-out', composite: 'add' });
+    a.id = 'wig';
+  }
+  // Hilfe-Uhr: nach 18 s ohne Berührung zeigt ein Teil seinen Platz, nach weiteren 25 s kommt die Hand dazu
+  ruhe() {
+    clearTimeout(this.idleT); this.handWeg();
+    if (!this.done) this.idleT = setTimeout(() => this.idle(1), 18000);
+  }
+  idle(stufe) {
+    if (this.done) return;
+    if (!this.drag && !this.pend) {
+      const p = this.hint(); this.cb.tipp && this.cb.tipp();
+      if (stufe >= 2 && p) this.zeigeHand(p);
+    }
+    this.idleT = setTimeout(() => this.idle(stufe + 1), 25000);
+  }
+  // Hand zieht ein Teil vor: von seiner Stelle zum Platz auf dem Brett, zweimal
+  zeigeHand(p) {
+    this.handWeg();
+    if (!p || p.placed || this.done) return;
+    this.handT = setTimeout(() => {   // erst nach dem Scrollen der Leiste messen
+      if (p.placed || this.done) return;
+      const G = this.G, r = this.sec.getBoundingClientRect(), k = G.W / r.width, b = p.el.getBoundingClientRect();
+      const x0 = (b.left + b.width / 2 - r.left) * k, y0 = (b.top + b.height / 2 - r.top) * k, [x1, y1] = this.target(p);
+      const h = this.handEl = document.createElement('div'); h.className = 'hand'; h.textContent = '👆'; this.sec.appendChild(h);
+      const at = (x, y, s, o, off) => ({ transform: `translate(${x}px,${y}px) scale(${s})`, opacity: o, offset: off });
+      const an = h.animate([at(x0, y0 + G.F * .3, 1.15, 0, 0), at(x0, y0, 1.15, 1, .15), at(x0, y0, .9, 1, .25), at(x1, y1, .9, 1, .7),
+        at(x1, y1, 1.15, 1, .8), at(x1, y1 - G.F * .2, 1.15, 0, 1)], { duration: 2300, iterations: 2, easing: 'ease-in-out' });
+      an.finished.then(() => this.handWeg()).catch(() => {});
+    }, 450);
+  }
+  handWeg() { clearTimeout(this.handT); if (this.handEl) { this.handEl.remove(); this.handEl = null; } }
 }

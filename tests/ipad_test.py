@@ -118,8 +118,10 @@ with sync_playwright() as pw:
     # Album, dort PDF über Drucker (gedrückt halten)
     page.tap("#bHome"); page.wait_for_timeout(200)
     page.tap("#bAlbum"); page.wait_for_timeout(200)
-    check("Album enthält das Puzzle", page.evaluate("document.querySelectorAll('#albumGrid .tile').length") == 1)
-    page.tap("#albumGrid .tile"); page.wait_for_timeout(300)
+    check("Album enthält das Puzzle", page.evaluate("document.querySelectorAll('#albumGrid .tile.geschafft').length") == 1)
+    check("Garage: fehlende Bilder als Umrisse", page.evaluate("document.querySelectorAll('#albumGrid .tile.offen').length") == nk - 1)
+    check("Garage: Teilezahl am geschafften Bild", page.evaluate("document.querySelector('#albumGrid .tile.geschafft .zahl').textContent") == "24")
+    page.tap("#albumGrid .tile.geschafft"); page.wait_for_timeout(300)
     hold(page, "#bAlbumPrint")
     page.wait_for_selector("#pShare:not([disabled])", timeout=8000)
     check("PDF-Blatt vorbereitet", page.is_visible("#pShare"))
@@ -176,9 +178,24 @@ with sync_playwright() as pw:
     p2.wait_for_timeout(2600)
     check("Übergang: fertig, Teile in der Leiste, bedienbar", p2.evaluate("""!document.getElementById('s-puzzle').classList.contains('intro') && !document.querySelector('.klon')
         && document.getElementById('s-select').hidden && document.querySelectorAll('#trayScroll .pc').length === 35
-        && [...document.querySelectorAll('#trayScroll .pc')].every(e => e.style.visibility === '' && e.getAnimations().length === 0)"""))
+        && [...document.querySelectorAll('#trayScroll .pc')].every(e => e.style.visibility === '' && e.getAnimations().every(a => a.id === 'wig'))"""))
+    p2.wait_for_timeout(700)
+    check("Erstes Puzzle: Hand zeigt, wie es geht", p2.evaluate("!!document.querySelector('#s-puzzle .hand')"))
+    p2.wait_for_timeout(4600)
+    check("Hand verschwindet wieder", p2.evaluate("!document.querySelector('#s-puzzle .hand')"))
     p2.tap("#bHome"); p2.wait_for_timeout(200)
     check("Übergang: zurück zum Start ohne Reste", p2.evaluate("!document.querySelector('.klon') && !document.getElementById('s-start').hidden"))
+    # Garage: blasses Bild antippen öffnet die Teile-Wahl
+    p2.tap("#bAlbum"); p2.wait_for_timeout(200); p2.locator("#albumGrid .tile.offen").nth(3).tap(); p2.wait_for_timeout(800)
+    check("Garage: Umriss öffnet Teile-Wahl", p2.evaluate("!document.getElementById('s-select').hidden && document.getElementById('s-album').hidden && !document.querySelector('.klon')"))
+    # Hilfe: dasselbe Teil zweimal danebengelegt -> sein Platz leuchtet
+    p2.evaluate("document.querySelector('#selOpts .pz:nth-child(1)').click()"); p2.wait_for_timeout(50); p2.tap("#bGo"); p2.wait_for_timeout(2600)
+    bb = p2.locator("#board").bounding_box(); mx, my = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
+    pb = p2.locator("#trayScroll .pc").first.bounding_box()
+    p2.mouse.move(pb["x"] + pb["width"] / 2, pb["y"] + pb["height"] / 2); p2.mouse.down(); p2.mouse.move(mx, my, steps=8); p2.mouse.up(); p2.wait_for_timeout(400)
+    lose = p2.locator("#layer .pc:not(.placed)").first.bounding_box()
+    p2.mouse.move(lose["x"] + lose["width"] / 2, lose["y"] + lose["height"] / 2); p2.mouse.down(); p2.mouse.move(mx + 40, my + 30, steps=6); p2.mouse.up(); p2.wait_for_timeout(600)
+    check("Zweimal daneben: Platz leuchtet", p2.evaluate("document.getElementById('glow').classList.contains('on')"))
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 

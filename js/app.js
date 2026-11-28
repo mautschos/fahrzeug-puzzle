@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.8.0';
+window.APP_VERSION = '0.9.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -121,11 +121,12 @@ function waehle(id, von) {
     box.appendChild(o);
   });
   $('#selPic').onclick = $('#bGo').onclick = () => spiele(id, wahl, false, $('#selPic'));
+  const alt = ([...document.querySelectorAll('.scr')].find(x => !x.hidden) || { id: 's-start' }).id.slice(2);
   show('select'); setzeWahl(wahl);
   // Kachel wächst zum Auswahlbild
   if (von && !RUHIG.matches) {
     const vi = von.querySelector('img'), si = $('#selImg'), k = klon(vi || von, vi ? vi.src : b.klein, '1.6cqw');
-    si.style.opacity = 0; blende('start', 'select');
+    si.style.opacity = 0; blende(alt, 'select');
     requestAnimationFrame(() => {
       const r = si.getBoundingClientRect();
       k.animate([{ left: k.style.left, top: k.style.top, width: k.style.width, height: k.style.height, borderRadius: '1.6cqw' },
@@ -186,20 +187,37 @@ async function spiele(id, n, weiter, von) {
   puzzle = new Puzzle({
     root: $('#s-puzzle'), img, n: run.n, seed: run.seed, saved: run.state, ghost: S.settings.ghost,
     cb: {
-      touch: weck, pick: ton.nehmen, snap: ton.klick,
+      touch: weck, pick: ton.nehmen, snap: f => ton.klick(f), tipp: ton.tipp,
       progress: f => { $('#progFill').style.width = (f * 100) + '%'; },
       change: st => { run.state = st; run.t = Date.now(); S.runs[id] = run; sichern(); },
-      edgeDone: () => { $('#bEdge').classList.remove('on'); $('#bEdge').setAttribute('aria-pressed', false); ton.fertig(); },
+      edgeDone: () => { $('#bEdge').classList.remove('on'); $('#bEdge').setAttribute('aria-pressed', false); ton.rahmen(); },
       done: () => {
         delete S.runs[id];
         S.done[id] = { n: run.n, datum: datumHeute() };
         S.album = S.album.filter(a => a.id !== id); S.album.unshift({ id, n: run.n, datum: datumHeute() });
-        sichern(); ton.fertig(); festT = setTimeout(() => fest.los(), 1400);   // erst das fertige Bild zeigen
+        sichern(); ton.fertig();
+        // Fahrzeug-Moment: Bild glänzt, das Fahrzeug macht sein Geräusch, dann Feuerwerk und das Bild fliegt klein zum Haus
+        festT = setTimeout(() => { if (nr !== startNr) return; ton.fahrzeug(b.kat);
+          festT = setTimeout(() => { if (nr !== startNr) return; fest.los();
+            festT = setTimeout(() => { if (nr === startNr) insHaus(img.src); }, 1300); }, 900); }, 600);
       },
     },
   });
   puzzle.img = img;
   puzzle.intro(k);
+  // allererstes Puzzle: eine Hand zeigt einmal, wie es geht
+  if (!S.handGezeigt) { S.handGezeigt = 1; sichern(); const P = puzzle;
+    setTimeout(() => { if (puzzle === P && !P.done && !P.drag) P.zeigeHand(P.hint()); }, RUHIG.matches ? 600 : 2600); }
+}
+// fertiges Bild fliegt klein zum Haus-Knopf (dort geht es zum Album)
+function insHaus(src) {
+  if ($('#s-puzzle').hidden || RUHIG.matches) return;
+  const k = klon($('#board'), src, '.6cqw'), h = $('#bHome').getBoundingClientRect(), z = h.width * .9;
+  k.animate([{ opacity: 1 }, { left: h.left + (h.width - z) / 2 + 'px', top: h.top + (h.height - z) / 2 + 'px', width: z + 'px', height: z + 'px', borderRadius: '50%', opacity: .9 }],
+    { duration: 750, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).finished.then(() => {
+    k.remove(); ton.klick(1);
+    $('#bHome').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
+  });
 }
 $('#bHome').onclick = () => { startNr++; clearTimeout(festT); if (puzzle) { puzzle.destroy(); puzzle = null; } ladeStart(); show('start'); };
 $('#bEdge').onclick = () => { if (!puzzle) return; const on = puzzle.toggleEdge(); $('#bEdge').classList.toggle('on', on); $('#bEdge').setAttribute('aria-pressed', on); };
@@ -212,11 +230,15 @@ $('#bNext').onclick = () => {
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (puzzle) puzzle.layout(); if (!$('#s-select').hidden) setzeWahl(wahl); }, 150); });
 
 // ---------- Album ----------
+// Garage: oben die geschafften Bilder (neueste zuerst, mit Teilezahl), danach alle anderen als blasse Umrisse zum Antippen
 $('#bAlbum').onclick = () => { $('#albumBig').hidden = true;
   const g = $('#albumGrid'); g.innerHTML = '';
-  S.album.forEach(a => { const b = bild(a.id); if (b) g.appendChild(kachel(b, () => albumGross(a))); });
-  g.querySelectorAll('.mark').forEach(m => m.remove());
-  show('album');
+  S.album.forEach(a => { const b = bild(a.id); if (!b) return; const el = kachel(b, () => albumGross(a)); el.classList.add('geschafft');
+    el.querySelectorAll('.mark').forEach(m => m.remove()); el.insertAdjacentHTML('beforeend', `<span class="zahl">${a.n}</span>`); g.appendChild(el); });
+  const da = new Set(S.album.map(a => a.id));
+  MIX.forEach(b => { if (da.has(b.id)) return; const el = kachel(b, e => waehle(b.id, e.currentTarget)); el.classList.add('offen');
+    el.setAttribute('aria-label', b.name + ' (noch nicht gepuzzelt)'); el.querySelectorAll('.mark').forEach(m => m.remove()); g.appendChild(el); });
+  show('album'); g.scrollTop = 0;
 };
 let albumEintrag = null;
 function albumGross(a) { albumEintrag = a; $('#albumBig img').src = bild(a.id).datei; $('#albumBig').hidden = false; }
