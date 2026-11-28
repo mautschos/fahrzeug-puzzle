@@ -94,14 +94,13 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 #layer{position:absolute;inset:0;pointer-events:none;z-index:4}
 #s-puzzle.laedt #board{background:linear-gradient(100deg,#fff 30%,#F0EEE9 50%,#fff 70%) 0 0/300% 100%;animation:laedt 1.2s linear infinite}
 @keyframes laedt{to{background-position:-150% 0}}
-.pc{position:absolute;left:0;top:0;transform-origin:50% 50%;pointer-events:auto;transition:transform .25s,scale .14s ease-out;filter:drop-shadow(0 .2cqw .3cqw rgba(31,42,54,.28));will-change:transform}
+.pc{position:absolute;left:0;top:0;transform-origin:50% 50%;pointer-events:auto;transition:transform .25s;filter:drop-shadow(0 .2cqw .3cqw rgba(31,42,54,.28));will-change:transform}
 #trayScroll .pc{touch-action:pan-y}
-#layer .pc:not(.placed):not(.drag){filter:drop-shadow(0 .45cqw .55cqw rgba(31,42,54,.42)) drop-shadow(0 0 .12cqw rgba(31,42,54,.35))}
-.pc.lift{transition:transform .15s cubic-bezier(.3,1.4,.5,1),scale .14s ease-out!important}
-.pc.drag{transition:scale .1s;scale:1.04;filter:drop-shadow(0 1.2cqw 1.4cqw rgba(31,42,54,.32))}
+#layer .pc:not(.placed):not(.drag){filter:drop-shadow(0 .4cqw .5cqw rgba(31,42,54,.45))}
+.pc.drag{transition:none;filter:drop-shadow(0 1.2cqw 1.4cqw rgba(31,42,54,.32))}
 .pc.snapin{transition:transform .26s cubic-bezier(.3,1.55,.55,1)}
 .pc.flash{animation:snapf .6s ease-out}
-@keyframes snapf{0%{scale:1.1;filter:brightness(1.45) drop-shadow(0 0 1.2cqw rgba(255,255,255,1))}35%{scale:.98}100%{scale:1;filter:brightness(1) drop-shadow(0 0 0 rgba(255,255,255,0))}}
+@keyframes snapf{0%{filter:brightness(1.45) drop-shadow(0 0 1.2cqw rgba(255,255,255,1))}100%{filter:brightness(1) drop-shadow(0 0 0 rgba(255,255,255,0))}}
 .spark{position:absolute;border-radius:50%;background:#FFC83D;pointer-events:none;z-index:900;transform:translate(-50%,-50%);animation:spark .6s cubic-bezier(.2,.7,.4,1) forwards;box-shadow:0 0 .6cqw rgba(255,200,61,.8)}
 .spark.w{background:#fff;box-shadow:0 0 .6cqw rgba(255,255,255,.9)}
 @keyframes spark{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}

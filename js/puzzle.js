@@ -185,7 +185,7 @@ export class Puzzle {
     else { cx = p.fx * G.W; cy = p.fy * G.H; }
     const jump = instant || p.jump;
     if (jump) p.el.style.transition = 'none';
-    p.el.style.transform = `translate3d(${cx - G.F / 2}px,${cy - G.F / 2}px,0) scale(${sc})`;
+    p.el.style.transform = `translate3d(${cx - G.F / 2}px,${cy - G.F / 2}px,0) scale(${sc * (p.zoom || 1)})`;   // Zoom nur hier, nie über CSS scale (das verschiebt)
     if (jump) { void p.el.offsetWidth; p.el.style.transition = ''; p.jump = false; }
   }
 
@@ -211,19 +211,27 @@ export class Puzzle {
   }
   start(p, e) {
     this.pend = null; this.drag = { p, id: e.pointerId };
-    p.el.classList.add('lift'); setTimeout(() => p.el.classList.remove('lift'), 170);   // Größenwechsel weich
+    // Größenwechsel Leiste -> Brett weich: Teil startet in Leistengröße unter dem Finger und wächst in 0,18 s
+    const von = p.tray ? this.G.ts : 1;
     p.el.classList.add('drag'); p.el.classList.remove('wig');
     p.tray = false; this.reslot();
     p.el.style.zIndex = ++this.z;
     try { p.el.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
-    this.moveTo(e);
+    // in 0,18 s von Leistengröße auf Brettgröße (leicht angehoben); bei jeder Bewegung und jedem Bild nachgeführt
+    this.drag.von = von; this.drag.t0 = performance.now(); p.zoom = von; this.moveTo(e);
+    const grow = () => { if (!this.drag || this.drag.p !== p) return; this.moveTo(null); if (p.zoom < 1.04) requestAnimationFrame(grow); };
+    requestAnimationFrame(grow);
     this.pieces.forEach(q => { if (q !== p) this.place(q); });
     this.cb.pick && this.cb.pick();
   }
   ptr(e) { const r = this.sec.getBoundingClientRect(), k = this.G.W / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }
   moveTo(e) {
-    const q = this.ptr(e), p = this.drag.p, lift = Math.max(this.G.F * 0.12, this.G.v * 3.5);
-    p.fx = q[0] / this.G.W; p.fy = (q[1] - lift) / this.G.H;
+    const d = this.drag, p = d.p;
+    if (e) { const q = this.ptr(e); p.lx = q[0]; p.ly = q[1]; }
+    const k = Math.min(1, (performance.now() - d.t0) / 180);
+    p.zoom = d.von + (1.04 - d.von) * (1 - Math.pow(1 - k, 3));
+    const lift = Math.max(this.G.F * 0.12, this.G.v * 3.5) * Math.min(1, (p.zoom || 1));   // wächst mit dem Teil mit
+    p.fx = p.lx / this.G.W; p.fy = (p.ly - lift) / this.G.H;
     this.place(p);
   }
   pmove(e) {
@@ -245,12 +253,13 @@ export class Puzzle {
     this.pend = null;
     if (!this.drag) return;
     const p = this.drag.p, q = this.ptr(e), G = this.G; this.drag = null;
-    p.el.classList.remove('drag');
+    p.el.classList.remove('drag'); p.zoom = 1;
     const cx = p.fx * G.W, cy = p.fy * G.H, t = this.target(p), n = this.pieces.length;
     const tol = Math.max(G.s * (n <= 12 ? 0.4 : n <= 24 ? 0.33 : n <= 48 ? 0.28 : 0.24), G.W * 0.034);   // großzügig, mind. ca. 40 px
     if (Math.hypot(cx - t[0], cy - t[1]) < tol) {
       p.placed = true; p.el.classList.add('placed', 'snapin'); p.el.style.zIndex = 1;
       this.cb.snap && this.cb.snap();
+      p.zoom = 1.08; setTimeout(() => { p.zoom = 1; this.place(p); }, 150);   // kurzes Aufploppen, dann federn
       this.einrasten(p);
       if (this.edgeOnly && p.edge && this.pieces.every(x => !x.edge || x.placed)) {   // Rahmen fertig: feiern, Filter aus
         this.edgeOnly = false; this.cb.edgeDone && this.cb.edgeDone();
@@ -260,7 +269,7 @@ export class Puzzle {
     } else {
       const hx = G.F * 0.3 / G.W, hy = G.F * 0.3 / G.H;   // ganz sichtbar, nicht unter der Kopfzeile, nicht in der Leiste
       p.fx = Math.min((G.tray.x - G.u) / G.W - hx, Math.max(hx, p.fx)); p.fy = Math.min(1 - hy, Math.max(G.tray.y / G.H + hy * .5, p.fy));
-      p.jump = true;   // liegt dort, wo es losgelassen wurde: kein Nachrutschen, nur ein feines Absetzen (CSS)
+      // bleibt genau dort liegen; nur das leichte Anheben geht in 0,25 s zurück
     }
     this.reslot(); this.pieces.forEach(x => this.place(x)); this.progress();
     this.cb.change && this.cb.change(this.state());

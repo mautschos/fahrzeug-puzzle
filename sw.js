@@ -1,6 +1,6 @@
 // Offline-Speicher: Die App läuft auch ohne Internet (z. B. im Auto).
 // Neue Fassung: VERSION hochzählen. Bilder liegen in einem eigenen Speicher, der bei Updates erhalten bleibt.
-const VERSION = 'fp-0.7.0';
+const VERSION = 'fp-0.7.1';
 const BILDER = 'fp-bilder';
 const KERN = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/puzzle.js', 'js/fest.js', 'js/ton.js', 'js/pdf.js',
   'manifest.webmanifest', 'bilder/katalog.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
