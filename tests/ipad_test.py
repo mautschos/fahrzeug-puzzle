@@ -109,12 +109,10 @@ with sync_playwright() as pw:
     solve(page); page.wait_for_timeout(700)
     check("Puzzle fertig", page.evaluate("document.getElementById('s-puzzle').classList.contains('done')"))
     page.wait_for_timeout(2200)
-    lit = page.evaluate("""() => { const c=document.getElementById('fx'), d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=16) if(d[i]>0) n++; return n; }""")
-    check("Feuerwerk", lit > 50, f"{lit} Punkte")
-    page.screenshot(path=str(OUT / "a4_feuerwerk.png"))
+    check("Weniger Bewegung: keine Fertig-Szene", page.evaluate("!document.querySelector('#s-puzzle .fz')"))
 
     check("Fertig-Bildschirm ohne Drucker", page.query_selector("#doneBar #bPrint") is None)
-    page.wait_for_timeout(1600)
+    page.wait_for_timeout(3200)
     check("Weiter-Knopf erscheint", page.evaluate("getComputedStyle(document.getElementById('doneBar')).opacity") == "1")
 
     # Album, dort PDF über Drucker (gedrückt halten)
@@ -209,6 +207,15 @@ with sync_playwright() as pw:
     lose = p2.locator("#layer .pc:not(.placed)").first.bounding_box()
     p2.mouse.move(lose["x"] + lose["width"] / 2, lose["y"] + lose["height"] / 2); p2.mouse.down(); p2.mouse.move(mx + 40, my + 30, steps=6); p2.mouse.up(); p2.wait_for_timeout(600)
     check("Zweimal daneben: Platz leuchtet nicht (vorerst aus)", not p2.evaluate("document.getElementById('glow').classList.contains('on')"))
+    # Fertig-Szene (mit Bewegung): Bild bildschirmfüllend, kein Weiter-Knopf, danach zurück aufs Brett
+    p2.evaluate("""async () => { const m = await import('/js/puzzle.js'), C = m.Puzzle.prototype.layout;
+        m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; window.dispatchEvent(new Event('resize')); }"""); p2.wait_for_timeout(400)
+    solve(p2); p2.wait_for_timeout(2600)
+    check("Fertig-Szene läuft bildschirmfüllend", p2.evaluate("!!document.querySelector('#s-puzzle .fz .fz-bild') && document.getElementById('s-puzzle').classList.contains('szene')"))
+    check("Während der Szene kein Weiter-Knopf", p2.evaluate("getComputedStyle(document.getElementById('doneBar')).opacity") == "0")
+    p2.screenshot(path=str(OUT / "b9_szene.png"))
+    p2.evaluate("window.FEST.schluss(true)"); p2.wait_for_timeout(1200)
+    check("Szene endet, Bild zurück auf dem Brett", p2.evaluate("!document.querySelector('#s-puzzle .fz') && !document.getElementById('s-puzzle').classList.contains('szene')"))
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 

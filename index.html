@@ -74,15 +74,14 @@
     <button class="rb" id="bHome" style="left:2cqw" aria-label="Zum Start"><svg><use href="#i-home"/></svg></button>
     <div class="prog" aria-hidden="true"><i id="progFill"></i></div>
     <button class="rb" id="bGrid" style="right:29cqw" aria-label="Linien auf dem Brett" aria-pressed="true"><svg><use href="#i-grid"/></svg></button>
-    <button class="rb" id="bEye" style="right:20cqw" aria-label="Ganzes Bild zeigen"><svg><use href="#i-eye"/></svg></button>
+    <button class="rb" id="bEye" style="right:20cqw" aria-label="Ganzes Bild zeigen"><svg><use href="#i-eye"/></svg><span class="pk"></span></button>
     <button class="rb" id="bEdge" style="right:11cqw" aria-label="Nur Randteile" aria-pressed="false"><svg><use href="#i-edge"/></svg></button>
-    <button class="rb" id="bHint" style="right:2cqw" aria-label="Tipp"><svg><use href="#i-bulb"/></svg></button>
+    <button class="rb" id="bHint" style="right:2cqw" aria-label="Tipp"><svg><use href="#i-bulb"/></svg><span class="pk"></span></button>
     <canvas id="board"></canvas>
     <div id="tray"><div id="trayScroll"><div id="traySpace"></div></div></div>
     <div id="glow"></div>
     <div id="layer"></div>
     <canvas id="fx" aria-hidden="true"></canvas>
-    <div id="balloons" aria-hidden="true"></div>
     <div id="doneBar">
       <button id="bNext" aria-label="Nächstes Puzzle"><svg><use href="#i-next"/></svg></button>
     </div>
@@ -111,7 +110,25 @@
       <h3>Spiel</h3>
       <div class="gruppe">
         <label class="zeile">Töne<input type="checkbox" class="schalter" id="pSound"></label>
+      </div>
+      <h3>Hilfen beim Puzzeln (je Puzzle)</h3>
+      <div class="gruppe">
+        <div class="zeile stufen"><span>Ganzes Bild zeigen</span><div class="seg" data-h="eye"><button data-v="0">Aus</button><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="5">5×</button><button data-v="-1">Immer</button></div></div>
+        <div class="zeile stufen"><span>Tipp-Lampe</span><div class="seg" data-h="hint"><button data-v="0">Aus</button><button data-v="1">1×</button><button data-v="3">3×</button><button data-v="5">5×</button><button data-v="-1">Immer</button></div></div>
+        <label class="zeile">Knopf „Nur Randteile“<input type="checkbox" class="schalter" id="pEdge"></label>
+        <label class="zeile">Knopf „Linien auf dem Brett“<input type="checkbox" class="schalter" id="pGridK"></label>
+      </div>
+      <p class="fuss">Punkte unter dem Knopf zeigen, wie oft das Kind ihn noch nutzen darf. „Aus“ blendet den Knopf aus. Beim Weiterpuzzeln zählt der alte Stand weiter.</p>
+      <h3>Automatische Hilfen</h3>
+      <div class="gruppe">
+        <div class="zeile stufen"><span>Platz leuchtet nach einer Pause</span><div class="seg" data-h="auto"><button data-v="0">Aus</button><button data-v="20">nach 20 s</button><button data-v="40">nach 40 s</button><button data-v="60">nach 60 s</button></div></div>
+        <label class="zeile">Zeige-Hand dazu<input type="checkbox" class="schalter" id="pHand"></label>
+        <label class="zeile">Nach 2× daneben Platz zeigen<input type="checkbox" class="schalter" id="pDaneben"></label>
         <label class="zeile">Bild blass im Hintergrund<input type="checkbox" class="schalter" id="pGhost"></label>
+      </div>
+      <h3>Fertig-Szene</h3>
+      <div class="gruppe">
+        <div class="zeile stufen"><span>Welche Szene nach dem Puzzle</span><div class="seg" data-h="szene"><button data-v="fahrzeug">Passend zum Fahrzeug</button><button data-v="wechsel">Abwechselnd</button></div></div>
       </div>
       <p class="fuss">Zahnrad und Drucker im Album reagieren nur, wenn man sie 2 Sekunden gedrückt hält.</p>
       <h3>Offline und Spielstand</h3>

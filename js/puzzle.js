@@ -26,7 +26,7 @@ export const GRIDS = { 12: [4, 3], 24: [6, 4], 35: [7, 5], 48: [8, 6], 96: [12, 
 
 export class Puzzle {
   constructor(o) {
-    Object.assign(this, { cb: {}, ghost: true, grid: true, daneben: false }, o);   // daneben: nach 2× daneben Platz zeigen (vorerst aus)
+    Object.assign(this, { cb: {}, ghost: true, grid: true, daneben: false, idleMs: 18000, hand: true }, o);   // daneben: nach 2× daneben Platz zeigen (vorerst aus)
     this.sec = o.root;
     this.boardEl = this.sec.querySelector('#board');
     this.layer = this.sec.querySelector('#layer');
@@ -393,16 +393,16 @@ export class Puzzle {
       { duration: 480, iterations: 3, easing: 'ease-in-out', composite: 'add' });
     a.id = 'wig';
   }
-  // Hilfe-Uhr: nach 18 s ohne Berührung zeigt ein Teil seinen Platz, nach weiteren 25 s kommt die Hand dazu
+  // Hilfe-Uhr (einstellbar, Standard 20 s): nach einer Pause ohne Berührung zeigt ein Teil seinen Platz, nach weiteren 25 s kommt die Hand dazu
   ruhe() {
     clearTimeout(this.idleT); this.handWeg();
-    if (!this.done) this.idleT = setTimeout(() => this.idle(1), 18000);
+    if (!this.done && this.idleMs) this.idleT = setTimeout(() => this.idle(1), this.idleMs);
   }
   idle(stufe) {
     if (this.done) return;
     if (!this.drag && !this.pend) {
       const p = this.hint(); this.cb.tipp && this.cb.tipp();
-      if (stufe >= 2 && p) this.zeigeHand(p);
+      if (stufe >= 2 && p && this.hand) this.zeigeHand(p);
     }
     this.idleT = setTimeout(() => this.idle(stufe + 1), 25000);
   }

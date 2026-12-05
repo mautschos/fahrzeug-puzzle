@@ -1,25 +1,37 @@
 // Fahrzeug-Puzzle: Bildschirme, Speicherstand, Bilder. Mechanik in puzzle.js, Feier in fest.js, PDF in pdf.js.
 import { Puzzle, GRIDS, rnd } from './puzzle.js';
-import { Fest } from './fest.js';
+import { Fest, SZENEN } from './fest.js';
 import { ton, weck, tonAn } from './ton.js';
 import { machePdf, teilePdf } from './pdf.js';
 
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.11.1';
+window.APP_VERSION = '0.12.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
 function lade() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function sichern() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* voll oder gesperrt: weiter ohne */ } }
 if (!S.ohneGeist) { S.settings.ghost = false; S.ohneGeist = 1; }   // blasses Hintergrundbild ab 0.6 aus
-if (!STUFEN.includes(S.last.n)) S.last.n = 24;   // 12 gibt es ab 0.8 nicht mehr
+if (!STUFEN.includes(S.last.n)) S.last.n = 24;
+// Hilfen (Eltern-Bereich): -1 = immer, 0 = aus, sonst so oft je Puzzle; auto = Sekunden bis der Platz leuchtet (0 = aus)
+const HILFEN = { eye: -1, hint: -1, edge: true, grid: true, auto: 20, hand: true, daneben: false };
+S.settings.hilfen = Object.assign({}, HILFEN, S.settings.hilfen || {});
+if (!S.settings.szene) S.settings.szene = 'fahrzeug';
+// Fertig-Szene passend zum Fahrzeug (einzelne Bilder können eine eigene haben)
+const SZENE_KAT = { autos: 'waschen', busse: 'waschen', zuege: 'teile', baustelle: 'teile', feuerwehr: 'blasen', schiffe: 'blasen', flugzeuge: 'feuerwerk', traktoren: 'sterne' };
+const SZENE_BILD = { 'zuege-13': 'waschen' };
+function szeneFuer(b) {
+  if (S.settings.szene === 'wechsel') { S.szeneNr = ((S.szeneNr || 0) + 1) % SZENEN.length; sichern(); return SZENEN[S.szeneNr]; }
+  return SZENE_BILD[b.id] || SZENE_KAT[b.kat] || 'feuerwerk';
+}   // 12 gibt es ab 0.8 nicht mehr
 tonAn(S.settings.sound);
 
 let K = { kategorien: [], bilder: [] }, FARBE = {};
-let puzzle = null, aktuell = null;
+let puzzle = null, aktuell = null, aktRun = null;
 const fest = new Fest($('#s-puzzle'));
+window.FEST = fest;   // für den automatischen Test
 
 // ---------- Hilfen ----------
 function show(name) {
@@ -175,6 +187,8 @@ async function spiele(id, n, weiter, von) {
   clearTimeout(festT); fest.stop();
   let run = weiter ? S.runs[id] : null;
   if (!run) { run = { n, seed: (Date.now() ^ hash(id)) & 0xffffff, state: null }; }   // erst beim ersten Zug speichern
+  if (!run.used) run.used = { eye: 0, hint: 0 };
+  aktRun = run; knoepfe();
   S.last.n = run.n; sichern();
   show('puzzle'); $('#s-puzzle').classList.add('laedt');
   if (k) blende('select', 'puzzle', 260);
@@ -187,6 +201,7 @@ async function spiele(id, n, weiter, von) {
   if (!img) { k && k.remove(); toast('Bild konnte nicht geladen werden.'); ladeStart(); show('start'); return; }
   puzzle = new Puzzle({
     root: $('#s-puzzle'), img, n: run.n, seed: run.seed, saved: run.state, ghost: S.settings.ghost, grid: S.settings.grid !== false,
+    idleMs: S.settings.hilfen.auto * 1000, hand: S.settings.hilfen.hand, daneben: S.settings.hilfen.daneben,
     cb: {
       touch: weck, pick: ton.nehmen, snap: f => ton.klick(f), tipp: ton.tipp,
       progress: f => { $('#progFill').style.width = (f * 100) + '%'; },
@@ -197,17 +212,17 @@ async function spiele(id, n, weiter, von) {
         S.done[id] = { n: run.n, datum: datumHeute() };
         S.album = S.album.filter(a => a.id !== id); S.album.unshift({ id, n: run.n, datum: datumHeute() });
         sichern(); ton.fertig();
-        // Fahrzeug-Moment: Bild glänzt, das Fahrzeug macht sein Geräusch, dann Feuerwerk und das Bild fliegt klein zum Haus
+        // Fahrzeug-Moment: Bild glänzt, das Fahrzeug macht sein Geräusch, dann die Fertig-Szene; danach fliegt das Bild klein zum Haus
         festT = setTimeout(() => { if (nr !== startNr) return; ton.fahrzeug(b.kat);
-          festT = setTimeout(() => { if (nr !== startNr) return; fest.los();
-            festT = setTimeout(() => { if (nr === startNr) insHaus(img.src); }, 1300); }, 900); }, 600);
+          if (RUHIG.matches || !puzzle) { insHaus(img.src); return; }
+          fest.szene(szeneFuer(b), { src: img.src, G: puzzle.G, fertig: () => { if (nr === startNr) insHaus(img.src); } }); }, 600);
       },
     },
   });
   puzzle.img = img;
   puzzle.intro(k);
   // allererstes Puzzle: eine Hand zeigt einmal, wie es geht
-  if (!S.handGezeigt) { S.handGezeigt = 1; sichern(); const P = puzzle;
+  if (!S.handGezeigt && S.settings.hilfen.hand) { S.handGezeigt = 1; sichern(); const P = puzzle;
     setTimeout(() => { if (puzzle === P && !P.done && !P.drag && !P.pend) P.zeigeHand(P.hint()); }, RUHIG.matches ? 600 : 2600); }
 }
 // fertiges Bild fliegt klein zum Haus-Knopf (dort geht es zum Album)
@@ -242,8 +257,26 @@ $('#bEdge').onclick = () => { if (!puzzle) return; const on = puzzle.toggleEdge(
 // Linien-Knopf: Teilumrisse auf dem Brett an/aus, bleibt für alle Puzzles gemerkt
 function zeigeGrid() { const on = S.settings.grid !== false; $('#bGrid').setAttribute('aria-pressed', on); $('#bGrid use').setAttribute('href', on ? '#i-grid' : '#i-grid-off'); }
 $('#bGrid').onclick = () => { S.settings.grid = S.settings.grid === false; sichern(); zeigeGrid(); if (puzzle) puzzle.setGrid(S.settings.grid); };
-$('#bEye').onclick = () => { if (!puzzle) return; puzzle.peek(true); clearTimeout($('#bEye').t); $('#bEye').t = setTimeout(() => puzzle && puzzle.peek(false), 1800); };
-$('#bHint').onclick = () => { if (puzzle) { puzzle.hint(); ton.tipp(); } };
+// Hilfe-Knöpfe: ausblenden (aus), Punkte für die übrigen Male, blass wenn verbraucht; freie Plätze von rechts auffüllen
+function rest(k) { const h = S.settings.hilfen[k]; return h < 0 ? Infinity : Math.max(0, h - ((aktRun && aktRun.used && aktRun.used[k]) || 0)); }
+function knoepfe() {
+  const H = S.settings.hilfen;
+  $('#bEye').hidden = H.eye === 0; $('#bHint').hidden = H.hint === 0; $('#bEdge').hidden = !H.edge; $('#bGrid').hidden = !H.grid;
+  for (const [id, k] of [['#bEye', 'eye'], ['#bHint', 'hint']]) {
+    const b = $(id), r = rest(k), pk = b.querySelector('.pk');
+    b.classList.toggle('leer', r === 0);
+    pk.innerHTML = H[k] < 0 ? '' : H[k] >= 5 ? (r ? `<b>${r}</b>` : '') : Array.from({ length: H[k] }, (_, i) => `<i class="${i < r ? '' : 'weg'}"></i>`).join('');
+  }
+  let x = 2; for (const id of ['#bHint', '#bEdge', '#bEye', '#bGrid']) { const b = $(id); if (!b.hidden) { b.style.right = x + 'cqw'; x += 9; } }
+}
+// eine Hilfe verbrauchen; nichts mehr übrig: Knopf schüttelt sich nur
+function nutze(k, btn) {
+  if (rest(k) <= 0) { btn.animate([{ translate: '0' }, { translate: '-.8cqw' }, { translate: '.8cqw' }, { translate: '0' }], 260); return false; }
+  if (S.settings.hilfen[k] > 0 && aktRun) { aktRun.used[k] = (aktRun.used[k] || 0) + 1; if (S.runs[aktuell.id] === aktRun) sichern(); knoepfe(); }
+  return true;
+}
+$('#bEye').onclick = () => { if (!puzzle || !nutze('eye', $('#bEye'))) return; puzzle.peek(true); clearTimeout($('#bEye').t); $('#bEye').t = setTimeout(() => puzzle && puzzle.peek(false), 1800); };
+$('#bHint').onclick = () => { if (puzzle && !puzzle.done && nutze('hint', $('#bHint'))) { puzzle.hint(); ton.tipp(); } };
 $('#bNext').onclick = () => {
   const i = MIX.indexOf(aktuell), nx = MIX[(i + 1) % MIX.length];
   spiele(nx.id, S.last.n, false);
@@ -294,6 +327,7 @@ async function pdfBlatt(id, n, datum) {
 // ---------- Eltern-Bereich ----------
 halten($('#bGear'), () => {
   $('#pName').value = S.settings.name; $('#pGhost').checked = S.settings.ghost; $('#pSound').checked = S.settings.sound;
+  elternHilfen();
   $('#pInfo').textContent = `${Object.keys(S.done).length} Puzzles geschafft · ${K.bilder.length} Bilder · Fassung ${window.APP_VERSION || ''}`;
   elternStatus();
   const ol = $('#pCredits'); ol.textContent = '';
@@ -345,6 +379,20 @@ $('#pReset').addEventListener('click', e => {
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
 $('#pGhost').addEventListener('change', e => { S.settings.ghost = e.target.checked; sichern(); if (puzzle) puzzle.setGhost(S.settings.ghost); });
+// Hilfen und Fertig-Szene einstellen
+function elternHilfen() {
+  const H = S.settings.hilfen;
+  document.querySelectorAll('#s-parents .seg').forEach(seg => { const k = seg.dataset.h, v = k === 'szene' ? S.settings.szene : String(H[k]);
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
+  $('#pEdge').checked = H.edge; $('#pGridK').checked = H.grid; $('#pHand').checked = H.hand; $('#pDaneben').checked = H.daneben;
+}
+document.querySelectorAll('#s-parents .seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const k = seg.dataset.h;
+  if (k === 'szene') S.settings.szene = b.dataset.v; else S.settings.hilfen[k] = +b.dataset.v;
+  sichern(); elternHilfen();
+}));
+[['#pEdge', 'edge'], ['#pGridK', 'grid'], ['#pHand', 'hand'], ['#pDaneben', 'daneben']].forEach(([id, k]) =>
+  $(id).addEventListener('change', e => { S.settings.hilfen[k] = e.target.checked; sichern(); }));
 $('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; tonAn(S.settings.sound); sichern(); });
 
 // ---------- Start der App ----------
