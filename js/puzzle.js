@@ -26,7 +26,7 @@ export const GRIDS = { 12: [4, 3], 24: [6, 4], 35: [7, 5], 48: [8, 6], 96: [12, 
 
 export class Puzzle {
   constructor(o) {
-    Object.assign(this, { cb: {}, ghost: true, grid: true }, o);
+    Object.assign(this, { cb: {}, ghost: true, grid: true, daneben: false }, o);   // daneben: nach 2× daneben Platz zeigen (vorerst aus)
     this.sec = o.root;
     this.boardEl = this.sec.querySelector('#board');
     this.layer = this.sec.querySelector('#layer');
@@ -322,7 +322,7 @@ export class Puzzle {
       // bleibt genau dort liegen; nur das leichte Anheben geht in 0,25 s zurück
       // zweimal danebengelegt: Platz zeigen (nur wenn es auf dem Brett lag)
       const aufBrett = cx > G.bx && cx < G.bx + G.bw && cy > G.by && cy < G.by + G.bh;
-      if (aufBrett && ++p.fehl >= 2) { p.fehl = 0; setTimeout(() => { if (!p.placed && !this.drag) { this.hint(p); this.cb.tipp && this.cb.tipp(); } }, 350); }
+      if (this.daneben && aufBrett && ++p.fehl >= 2) { p.fehl = 0; setTimeout(() => { if (!p.placed && !this.drag) { this.hint(p); this.cb.tipp && this.cb.tipp(); } }, 350); }
     }
     this.reslot(); this.pieces.forEach(x => this.place(x)); this.progress();
     this.cb.change && this.cb.change(this.state());

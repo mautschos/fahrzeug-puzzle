@@ -208,7 +208,7 @@ with sync_playwright() as pw:
     p2.mouse.move(pb["x"] + pb["width"] / 2, pb["y"] + pb["height"] / 2); p2.mouse.down(); p2.mouse.move(mx, my, steps=8); p2.mouse.up(); p2.wait_for_timeout(400)
     lose = p2.locator("#layer .pc:not(.placed)").first.bounding_box()
     p2.mouse.move(lose["x"] + lose["width"] / 2, lose["y"] + lose["height"] / 2); p2.mouse.down(); p2.mouse.move(mx + 40, my + 30, steps=6); p2.mouse.up(); p2.wait_for_timeout(600)
-    check("Zweimal daneben: Platz leuchtet", p2.evaluate("document.getElementById('glow').classList.contains('on')"))
+    check("Zweimal daneben: Platz leuchtet nicht (vorerst aus)", not p2.evaluate("document.getElementById('glow').classList.contains('on')"))
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 
