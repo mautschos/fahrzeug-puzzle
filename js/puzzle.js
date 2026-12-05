@@ -26,7 +26,7 @@ export const GRIDS = { 12: [4, 3], 24: [6, 4], 35: [7, 5], 48: [8, 6], 96: [12, 
 
 export class Puzzle {
   constructor(o) {
-    Object.assign(this, { cb: {}, ghost: true }, o);
+    Object.assign(this, { cb: {}, ghost: true, grid: true }, o);
     this.sec = o.root;
     this.boardEl = this.sec.querySelector('#board');
     this.layer = this.sec.querySelector('#layer');
@@ -131,7 +131,7 @@ export class Puzzle {
     const { s, m, dpr, bw, bh } = this.G;
     c.save(); c.lineJoin = 'round'; c.lineWidth = Math.max(1, s * .012);
     c.strokeStyle = `rgba(31,42,54,${this.pieces.length <= 35 ? .13 : .09})`;
-    for (const p of this.pieces) { c.setTransform(dpr, 0, 0, dpr, (p.c * s - m) * dpr, (p.r * s - m) * dpr); c.stroke(new Path2D(this.path(p))); }
+    if (this.grid) for (const p of this.pieces) { c.setTransform(dpr, 0, 0, dpr, (p.c * s - m) * dpr, (p.r * s - m) * dpr); c.stroke(new Path2D(this.path(p))); }
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineWidth = Math.max(1.5, s * .02); c.strokeStyle = 'rgba(31,42,54,.16)'; c.strokeRect(0, 0, bw, bh);
     c.restore();
   }
@@ -371,6 +371,7 @@ export class Puzzle {
   toggleEdge() { this.edgeOnly = !this.edgeOnly; this.reslot(); this.pieces.forEach(p => this.place(p)); return this.edgeOnly; }
   peek(on) { if (!this.done) this.drawBoard(on ? 1 : (this.ghost ? 0.16 : 0)); }
   setGhost(on) { this.ghost = on; this.peek(false); }
+  setGrid(on) { this.grid = on; this.peek(false); }
   hint(p) {
     const open = this.order.filter(p => !p.placed && !p.el.classList.contains('gone'));
     if (!open.length) return null;

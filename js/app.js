@@ -7,7 +7,7 @@ import { machePdf, teilePdf } from './pdf.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.10.2';
+window.APP_VERSION = '0.11.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -178,7 +178,7 @@ async function spiele(id, n, weiter, von) {
   S.last.n = run.n; sichern();
   show('puzzle'); $('#s-puzzle').classList.add('laedt');
   if (k) blende('select', 'puzzle', 260);
-  $('#bEdge').classList.remove('on'); $('#progFill').style.width = '0';
+  zeigeGrid(); $('#bEdge').classList.remove('on'); $('#progFill').style.width = '0';
   let img;
   try { img = await ladeBild(b.datei); }
   catch (e) { try { img = await ladeBild(b.klein); } catch (e2) { img = null; } }
@@ -186,7 +186,7 @@ async function spiele(id, n, weiter, von) {
   $('#s-puzzle').classList.remove('laedt');
   if (!img) { k && k.remove(); toast('Bild konnte nicht geladen werden.'); ladeStart(); show('start'); return; }
   puzzle = new Puzzle({
-    root: $('#s-puzzle'), img, n: run.n, seed: run.seed, saved: run.state, ghost: S.settings.ghost,
+    root: $('#s-puzzle'), img, n: run.n, seed: run.seed, saved: run.state, ghost: S.settings.ghost, grid: S.settings.grid !== false,
     cb: {
       touch: weck, pick: ton.nehmen, snap: f => ton.klick(f), tipp: ton.tipp,
       progress: f => { $('#progFill').style.width = (f * 100) + '%'; },
@@ -239,6 +239,9 @@ $('#bHome').onclick = () => {
     { duration: 460, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }).finished.then(() => { k.remove(); if (ti) ti.style.visibility = ''; });
 };
 $('#bEdge').onclick = () => { if (!puzzle) return; const on = puzzle.toggleEdge(); $('#bEdge').classList.toggle('on', on); $('#bEdge').setAttribute('aria-pressed', on); };
+// Linien-Knopf: Teilumrisse auf dem Brett an/aus, bleibt für alle Puzzles gemerkt
+function zeigeGrid() { const on = S.settings.grid !== false; $('#bGrid').setAttribute('aria-pressed', on); $('#bGrid use').setAttribute('href', on ? '#i-grid' : '#i-grid-off'); }
+$('#bGrid').onclick = () => { S.settings.grid = S.settings.grid === false; sichern(); zeigeGrid(); if (puzzle) puzzle.setGrid(S.settings.grid); };
 $('#bEye').onclick = () => { if (!puzzle) return; puzzle.peek(true); clearTimeout($('#bEye').t); $('#bEye').t = setTimeout(() => puzzle && puzzle.peek(false), 1800); };
 $('#bHint').onclick = () => { if (puzzle) { puzzle.hint(); ton.tipp(); } };
 $('#bNext').onclick = () => {
