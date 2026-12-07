@@ -15,7 +15,7 @@ export const fin = (x, y, dx, dy, c) => T('rt', c, [x, y, 0], [x, y, 1], [x + dx
 function arc(cx, cy, r, a0, a1, n) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; }
 const DOOR = [[.22, .06], [.22, .55], ...arc(.5, .55, .28, Math.PI, 0, 10), [.78, .06]];
 // Baustein -> Zeichenflächen (Fahrgestell = Kasten + 4 Räder)
-function parts(p) {
+export function parts(p) {
   if (p.t === 'car') {
     const x0 = p.x, y0 = p.y, x1 = x0 + 2, y1 = y0 + 1, z0 = .1, z1 = HC, c = (x, y, z) => [x, y, z];
     const box = [[c(x0, y0, z1), c(x1, y0, z1), c(x1, y1, z1), c(x0, y1, z1)], [c(x0, y0, z0), c(x1, y0, z0), c(x1, y0, z1), c(x0, y0, z1)], [c(x0, y1, z0), c(x1, y1, z0), c(x1, y1, z1), c(x0, y1, z1)], [c(x0, y0, z0), c(x0, y1, z0), c(x0, y1, z1), c(x0, y0, z1)], [c(x1, y0, z0), c(x1, y1, z0), c(x1, y1, z1), c(x1, y0, z1)]].map(v => ({ k: 'solid', v, c: p.c }));

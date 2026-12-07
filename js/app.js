@@ -4,11 +4,12 @@ import { Fest } from './fest.js';
 import { ton, weck, tonAn } from './ton.js';
 import { machePdf, teilePdf } from './pdf.js';
 import { magnetbau } from './magnetbau.js';
+import { szene } from './mb-vorschau.js';
 
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.13.1';
+window.APP_VERSION = '0.14.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -33,6 +34,7 @@ function show(name) {
   document.querySelectorAll('.scr').forEach(s => { s.hidden = s.id !== 's-' + name; });
   if (name !== 'puzzle') { fest.stop(); }
   if (name !== 'mbbau' && MB) MB.stop();
+  if (name === 'willkommen') willkommen();
 }
 // Übergang: Bild-Kopie liegt fest über allem und fliegt von einer Stelle zur nächsten
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)');
@@ -394,7 +396,28 @@ $('#pSound').addEventListener('change', e => { S.settings.sound = e.target.check
 
 // ---------- Magnetbau ----------
 MB = magnetbau({ S, sichern, show, ton });
-$('#bMagnet').addEventListener('click', () => MB.wahl());
+
+// ---------- Willkommen: Gruß, Sterne, die beiden Spiele, Weiter-Knöpfe für Angefangenes ----------
+function willkommen() {
+  $('#wName').textContent = (S.settings.name || '').trim() || 'du';
+  $('#wSterne').textContent = Object.keys(S.done).length + Object.keys((S.mb && S.mb.done) || {}).length;
+  // Puzzle: das zuletzt gespielte angefangene
+  const id = Object.keys(S.runs).filter(k => bild(k)).sort((a, b) => (S.runs[b].t || 0) - (S.runs[a].t || 0))[0], pw = $('#wPzWeiter');
+  pw.hidden = !id;
+  if (id) { const b = bild(id); pw.dataset.id = id;
+    pw.querySelector('.mini-bild').innerHTML = `<img alt="" src="${b.klein || b.datei}">`;
+    pw.querySelector('.wring').style.setProperty('--p', Math.max(6, fortschritt(id) || 0)); }
+  // Magnetbau: das angefangene Modell
+  const m = MB && MB.angefangen(), mw = $('#wMbWeiter');
+  mw.hidden = !m;
+  if (m) { const mb = mw.querySelector('.mini-bild'); mb.className = 'mini-bild sz-' + szene(m.m); mb.innerHTML = `<span class="pic">${m.bild}</span>`;
+    mw.querySelector('.wring').style.setProperty('--p', Math.max(6, Math.round(100 * m.cur / m.n))); }
+}
+$('#wPuzzle').addEventListener('click', () => { ladeStart(); show('start'); });
+$('#wMagnet').addEventListener('click', () => MB.wahl());
+$('#wPzWeiter').addEventListener('click', e => { const id = e.currentTarget.dataset.id, r = S.runs[id];
+  if (r && bild(id)) { aktuell = bild(id); spiele(id, r.n, true); } });
+$('#wMbWeiter').addEventListener('click', () => MB.weiter());
 
 // ---------- Start der App ----------
 (async function () {
@@ -402,6 +425,6 @@ $('#bMagnet').addEventListener('click', () => MB.wahl());
   catch (e) { toast('Bilder konnten nicht geladen werden.'); return; }
   try { FARBE = await (await fetch('bilder/farben.json')).json(); } catch (e) { /* ohne Farben weiter */ }
   schuetze();
-  mische(); ladeStart(); show('start');
+  mische(); ladeStart(); show('willkommen');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -52,6 +52,13 @@ with sync_playwright() as pw:
     page.evaluate("""() => import('./js/puzzle.js').then(m => { const C = m.Puzzle.prototype.layout;
         m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; })""")
 
+    # Willkommen: erster Bildschirm, ohne Sprache, zwei Karten, nichts angefangen
+    check("Willkommen: erster Bildschirm", page.is_visible("#s-willkommen") and not page.is_visible("#s-start"))
+    check("Willkommen: Gruß ohne Namen", page.inner_text("#s-willkommen .gruss").strip() == "Hallo du!", page.inner_text("#s-willkommen .gruss"))
+    check("Willkommen: keine Sprache, kein Lautsprecher", page.evaluate("!document.querySelector('.sprich,[aria-label=Vorlesen]') && !/speechSynthesis|SpeechSynthesisUtterance/.test([...document.scripts].map(s => s.textContent).join(''))"))
+    check("Willkommen: Sterne 0, keine Weiter-Knöpfe", page.inner_text("#wSterne") == "0" and not page.is_visible("#wPzWeiter") and not page.is_visible("#wMbWeiter"))
+    page.screenshot(path=str(OUT / "a0_willkommen.png"))
+    page.tap("#wPuzzle"); page.wait_for_timeout(250)
     check("Start: Tagespuzzle groß vorne", page.is_visible("#feed .tile.today img"))
     n_tiles = page.evaluate("document.querySelectorAll('#feed .tile').length")
     nk = page.evaluate("fetch('bilder/katalog.json').then(r => r.json()).then(k => k.bilder.length)")
@@ -150,10 +157,21 @@ with sync_playwright() as pw:
     page.tap("#bHome")
 
     # Magnetbau: Auswahl, ein Modell Schritt für Schritt bauen, Stern in der Auswahl
-    page.tap("#bMagnet"); page.wait_for_timeout(400)
+    # Willkommen mit angefangenem Puzzle: Weiter-Knopf macht direkt dort weiter
+    page.tap("#feed .tile:nth-child(3)"); page.wait_for_timeout(200); page.tap("#selOpts .pz:nth-child(1)"); page.tap("#bGo"); page.wait_for_timeout(600)
+    solve(page, 2); page.tap("#bHome"); page.wait_for_timeout(200)
+    page.tap("#bStartBack"); page.wait_for_timeout(200)
+    check("Willkommen: Weiter-Knopf am Puzzle", page.is_visible("#wPzWeiter") and page.is_visible("#wPzWeiter img"))
+    check("Willkommen: Sterne zählen geschaffte Puzzles", page.inner_text("#wSterne") == str(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fahrzeug-puzzle.v1')).done).length")))
+    page.screenshot(path=str(OUT / "a8_willkommen_weiter.png"))
+    page.tap("#wPzWeiter"); page.wait_for_timeout(700)
+    check("Weiter-Knopf: Puzzle mit Stand (2 gelegt)", page.is_visible("#s-puzzle") and page.evaluate("document.querySelectorAll('.pc.placed').length") == 2)
+    page.tap("#bHome"); page.wait_for_timeout(200); page.tap("#bStartBack"); page.wait_for_timeout(200)
+    page.tap("#wMagnet"); page.wait_for_timeout(400)
     n_mb = page.evaluate("document.querySelectorAll('#mbGrid .mbt').length")
     check("Magnetbau: Auswahl mit allen Modellen", page.is_visible("#s-mbwahl") and n_mb == page.evaluate("window.MB.MODELLE.length") and n_mb >= 60, f"{n_mb} Modelle")
-    check("Magnetbau: leichte Modelle zuerst", page.evaluate("[...document.querySelectorAll('#mbGrid .mbt')].map(e => e.querySelectorAll('.mbd i.on').length).every((d, i, a) => !i || a[i-1] <= d)"))
+    check("Magnetbau: leichte Modelle zuerst", page.evaluate("[...document.querySelectorAll('#mbGrid .mbt')].map(e => window.MB.MODELLE.find(m => m.id === e.dataset.id).d).every((d, i, a) => !i || a[i-1] <= d)"))
+    check("Magnetbau: Kacheln in Szenen, ohne Schwierigkeits-Punkte", page.evaluate("[...document.querySelectorAll('#mbGrid .mbt')].every(e => /sz-[a-z]+/.test(e.className)) && !document.querySelector('.mbd')"))
     check("Magnetbau: Kacheln zeigen das Modell", page.evaluate("[...document.querySelectorAll('#mbGrid .mbt')].every(e => e.querySelectorAll('svg polygon').length > 3)"))
     page.screenshot(path=str(OUT / "c1_magnet_wahl.png"))
     page.tap("#mbGrid .mbt:nth-child(1)"); page.wait_for_timeout(300)
@@ -184,9 +202,16 @@ with sync_playwright() as pw:
     big = page.evaluate("window.MB.MODELLE.reduce((b, m, i, a) => m.steps.flat().length > a[b].steps.flat().length ? i : b, 0)")
     page.evaluate(f"window.MB.start(window.MB.MODELLE[{big}].id)"); page.evaluate(f"window.MB.cur = Math.floor(window.MB.MODELLE[{big}].steps.length / 2)"); page.wait_for_timeout(300)
     page.screenshot(path=str(OUT / "c5_magnet_gross.png"))
+    halb = page.evaluate("window.MB.cur")
     page.tap("#mbBack"); page.wait_for_timeout(200)
-    page.click("#s-mbwahl [data-go=start]"); page.wait_for_timeout(200)
-    check("Magnetbau: zurück zum Start", page.is_visible("#s-start"))
+    page.click("#s-mbwahl [data-go=willkommen]"); page.wait_for_timeout(200)
+    check("Magnetbau: zurück zum Willkommen", page.is_visible("#s-willkommen"))
+    check("Willkommen: Weiter-Knopf am Magnetbau", page.is_visible("#wMbWeiter") and page.evaluate("document.querySelectorAll('#wMbWeiter svg polygon').length") > 3)
+    check("Willkommen: Sterne = Puzzles + Modelle", page.inner_text("#wSterne") == str(page.evaluate("(s => Object.keys(s.done).length + Object.keys(s.mb.done).length)(JSON.parse(localStorage.getItem('fahrzeug-puzzle.v1')))")))
+    page.screenshot(path=str(OUT / "c6_willkommen_weiter.png"))
+    page.tap("#wMbWeiter"); page.wait_for_timeout(300)
+    check("Weiterbauen: richtiges Modell und Schritt", page.is_visible("#s-mbbau") and page.evaluate("window.MB.cur") == halb, f"Schritt {halb}")
+    page.tap("#mbBack"); page.wait_for_timeout(200); page.click("#s-mbwahl [data-go=willkommen]"); page.wait_for_timeout(200)
 
     # Eltern-Bereich
     hold(page, "#bGear")
@@ -206,7 +231,8 @@ with sync_playwright() as pw:
     bad_img = page.evaluate("""() => fetch('bilder/katalog.json').then(r => r.json()).then(async k => {
         const fehl = []; for (const b of k.bilder) for (const u of [b.datei, b.klein]) { const r = await fetch(u, {method: 'HEAD'}); if (!r.ok) fehl.push(u); } return fehl; })""")
     check("Alle Bilddateien vorhanden", not bad_img, ", ".join(bad_img[:3]))
-    page.click("#s-parents [data-go=start]")
+    page.click("#s-parents [data-go=willkommen]")
+    check("Eltern: zurück zum Willkommen", page.is_visible("#s-willkommen"))
 
     # Hochformat
     page.set_viewport_size({"width": 834, "height": 1194}); page.wait_for_timeout(300)
@@ -217,6 +243,7 @@ with sync_playwright() as pw:
     c2 = browser.new_context(**dev); p2 = c2.new_page()
     p2.on("pageerror", lambda e: errors.append("pageerror (Übergang): " + str(e)))
     p2.goto(BASE, wait_until="networkidle"); p2.wait_for_timeout(300)
+    p2.tap("#wPuzzle"); p2.wait_for_timeout(200)
     p2.tap("#feed .tile.today"); p2.wait_for_timeout(120)
     check("Übergang: Kachel fliegt zur Auswahl", p2.evaluate("document.querySelectorAll('.klon').length") == 1)
     p2.wait_for_timeout(700)
@@ -271,6 +298,11 @@ with sync_playwright() as pw:
     check("Ballons: Weiter und Haus antippbar", all(oben), str(oben))
     p2.tap("#bHome"); p2.wait_for_timeout(700)
     check("Ballons: Haus führt zum Start, Feier weg", p2.evaluate("!document.getElementById('s-start').hidden && !document.querySelector('#balloons .bal')"))
+    # Vorschaubilder mit Bewegung: bauen sich auf und drehen sich
+    p2.tap("#bStartBack"); p2.wait_for_timeout(200); p2.tap("#wMagnet"); p2.wait_for_timeout(300)
+    a1 = p2.inner_html("#mbGrid .mbt:nth-child(1) .pic"); p2.wait_for_timeout(700)
+    check("Magnetbau: Vorschaubild bewegt sich", p2.inner_html("#mbGrid .mbt:nth-child(1) .pic") != a1)
+    p2.wait_for_timeout(2500); p2.screenshot(path=str(OUT / "c7_magnet_bewegt.png"))
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 

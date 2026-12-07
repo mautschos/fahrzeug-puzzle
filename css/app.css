@@ -216,11 +216,22 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 /* MAGNETBAU: Auswahl wie der Start (Kacheln), Bauen mit Bühne links und Teile-Leiste rechts */
 .cb.mbstart svg{width:58%;height:58%}
 .mbic svg{width:80%;height:80%}
-.tile.mbt{background:var(--card)}
-.tile.mbt>svg{position:absolute;inset:0;width:100%;height:100%;padding:1.2cqw 1.2cqw 2.6cqw}
-.mbd{position:absolute;left:1.3cqw;bottom:1.2cqw;display:flex;gap:.45cqw}
-.mbd i{width:1.2cqw;height:1.2cqw;border-radius:.35cqw;background:var(--line)}
-.mbd i.on{background:var(--icon)}
+.tile.mbt{background-color:var(--card)}
+.mbt .pic,.weiter .pic{position:absolute;inset:0;padding:6%}
+.mbt .pic svg,.weiter .pic svg{display:block;width:100%;height:100%}
+/* Szenen hinter den Modellen (Wiese, Wasser, Himmel …) */
+.sz-wiese{background:radial-gradient(circle at 82% 18%,#FFE38A 0 7%,transparent 7.5%),linear-gradient(#BDE3FF 0 58%,#94D487 58% 100%)}
+.sz-himmel{background:radial-gradient(ellipse 18% 8% at 22% 30%,#fff 60%,transparent 62%),radial-gradient(ellipse 22% 9% at 76% 70%,#fff 60%,transparent 62%),linear-gradient(#6FBDFB,#D6EEFF)}
+.sz-wasser{background:linear-gradient(#BDE3FF 0 52%,#5DB8EA 52% 100%)}
+.sz-wasser::before{content:"";position:absolute;left:0;right:0;top:64%;height:22%;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.45) 18px 34px,transparent 34px 52px);-webkit-mask:linear-gradient(transparent 0 30%,#000 30% 40%,transparent 40% 70%,#000 70% 80%,transparent 80%);mask:linear-gradient(transparent 0 30%,#000 30% 40%,transparent 40% 70%,#000 70% 80%,transparent 80%)}
+.sz-nacht{background:radial-gradient(circle at 15% 20%,#fff 0 1%,transparent 1.4%),radial-gradient(circle at 70% 12%,#fff 0 .8%,transparent 1.2%),radial-gradient(circle at 88% 40%,#fff 0 1%,transparent 1.4%),radial-gradient(circle at 35% 55%,#fff 0 .7%,transparent 1.1%),radial-gradient(circle at 80% 22%,#FFE9A8 0 6%,transparent 6.5%),linear-gradient(#22306A,#3E4D96)}
+.sz-strasse{background:linear-gradient(#C9E8FF 0 56%,#8E9AA6 56% 100%)}
+.sz-strasse::before{content:"";position:absolute;left:0;right:0;top:80%;height:2.4%;background:repeating-linear-gradient(90deg,#fff 0 22px,transparent 22px 40px)}
+.sz-baustelle{background:radial-gradient(circle at 18% 20%,#FFE38A 0 7%,transparent 7.5%),linear-gradient(#C9E8FF 0 58%,#F0C77A 58% 100%)}
+.sz-dschungel{background:radial-gradient(circle at 10% 30%,#6CC46F 0 14%,transparent 14.5%),radial-gradient(circle at 92% 24%,#5BB862 0 16%,transparent 16.5%),linear-gradient(#D6F5CD 0 58%,#76C677 58% 100%)}
+.sz-fest{background:radial-gradient(circle at 12% 18%,#FF7EB6 0 2%,transparent 2.4%),radial-gradient(circle at 80% 14%,#3D8BFF 0 2%,transparent 2.4%),radial-gradient(circle at 66% 30%,#FFC23D 0 2%,transparent 2.4%),radial-gradient(circle at 24% 42%,#2FBF71 0 2%,transparent 2.4%),radial-gradient(circle at 90% 50%,#9B6BFF 0 2%,transparent 2.4%),linear-gradient(#FFE6F0,#FFF4E0)}
+.sz-zimmer{background:linear-gradient(#FFF1DC 0 58%,#E7C7A3 58% 100%)}
+.sz-schnee{background:linear-gradient(#D5ECFF 0 58%,#F7FBFF 58% 100%)}
 .mbstage{position:absolute;left:3cqw;top:13cqh;right:25cqw;bottom:4cqh;border-radius:2.6cqw;background:var(--well);box-shadow:var(--sh-inset);overflow:hidden;touch-action:none}
 #mbView{position:absolute;inset:0 0 5cqh 0}
 #mbView>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -265,3 +276,23 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 #mbView .hop{animation:mbhop 1s ease-in-out infinite}
 @keyframes mbhop{50%{transform:translateY(-4%)}}
 @media (prefers-reduced-motion:reduce){#mbView .ghost,#mbView .pop,#mbView .hop,.mbstars svg{animation:none}}
+
+/* WILLKOMMEN: Gruß, Sterne, zwei große Karten (Puzzles · Magnetbau), Weiter-Knopf für Angefangenes */
+#s-willkommen #bGear{position:absolute;right:2.6cqw;top:3cqh}
+.gruss{position:absolute;left:0;right:0;top:6cqh;margin:0;text-align:center;font-size:5.4cqw;font-weight:800;letter-spacing:-.01em}
+.sterne{position:absolute;left:3cqw;top:7.4cqh;background:#FFF6D6;border-radius:99px;padding:1cqh 2cqw;font-weight:900;font-size:3cqw;display:flex;gap:.8cqw;align-items:center;font-variant-numeric:tabular-nums}
+.sterne svg{width:3.4cqw;height:3.4cqw;fill:var(--star)}
+.paar{position:absolute;left:7cqw;right:7cqw;top:25cqh;bottom:8cqh;display:grid;grid-template-columns:1fr 1fr;gap:5cqw}
+.paar>div{position:relative}
+.spiel{position:absolute;inset:0;border-radius:3.4cqw;display:grid;place-items:center;box-shadow:0 1cqw 2.6cqw rgba(31,42,54,.16);transition:transform var(--t-tap)}
+.spiel:active,.weiter:active{transform:scale(.97)}
+.spiel>svg{width:52%;height:52%}
+.spiel.sp{background:var(--accent)}.spiel.sp>svg{fill:#fff;filter:drop-shadow(0 .8cqw 1cqw rgba(0,0,0,.15))}
+.spiel.sm{background:linear-gradient(#E8F3FF,#fff)}.spiel.sm>svg{filter:drop-shadow(0 .8cqw 1cqw rgba(31,42,54,.18))}
+.weiter{position:absolute;right:2cqw;bottom:2cqw;display:flex;align-items:center;gap:1cqw;background:#fff;border-radius:99px;padding:.8cqw;box-shadow:0 .6cqw 1.6cqw rgba(0,0,0,.18);z-index:2;transition:transform var(--t-tap)}
+.weiter[hidden]{display:none}
+.weiter .mini-bild{width:8cqw;height:8cqw;border-radius:50%;overflow:hidden;background-color:var(--soft);position:relative;flex:none}
+.weiter .mini-bild img{width:100%;height:100%;object-fit:cover;display:block}
+.weiter .wring{position:relative;width:8cqw;height:8cqw;border-radius:50%;background:conic-gradient(var(--go) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.weiter .wring::after{content:"";position:absolute;inset:12%;border-radius:50%;background:var(--go)}
+.weiter .wring svg{position:relative;z-index:1;width:44%;height:44%;fill:#fff;margin-left:8%}

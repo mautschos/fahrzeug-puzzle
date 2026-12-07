@@ -2,6 +2,7 @@
 // Ohne Text: Teile als Symbol mit Anzahl, nächster Schritt gestrichelt und blinkend, Modell mit dem Finger drehen.
 import { draw, icon, SORTE } from './mb-render.js';
 import { MODELLE } from './mb-modelle.js';
+import { vorschau, belebe, szene, weck } from './mb-vorschau.js';
 
 const $ = s => document.querySelector(s);
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)');
@@ -25,21 +26,22 @@ export function magnetbau({ S, sichern, show, ton }) {
     const g = $('#mbGrid');
     if (!gebaut) {
       gebaut = true;
-      g.innerHTML = REIHE.map(m => `<button class="tile mbt" data-id="${m.id}" aria-label="${m.name}">${draw(m, m.steps.length, m.th, { fit: 1 })}` +
-        `<span class="mbd">${[1, 2, 3].map(j => `<i class="${j <= m.d ? 'on' : ''}"></i>`).join('')}</span></button>`).join('');
+      g.innerHTML = REIHE.map(m => `<button class="tile mbt sz-${szene(m)}" data-id="${m.id}" aria-label="${m.name}"><span class="pic"></span></button>`).join('');
+      g.querySelectorAll('.mbt').forEach(el => belebe(el.querySelector('.pic'), MODELLE.find(m => m.id === el.dataset.id)));
     }
     g.querySelectorAll('.mbt').forEach(el => {
       el.querySelectorAll('.mark').forEach(x => x.remove());
       if (st().done[el.dataset.id]) el.insertAdjacentHTML('beforeend', `<span class="mark star">${SV.star}</span>`);
     });
     cancelAnimationFrame(spin);
-    show('mbwahl');
+    show('mbwahl'); weck();
   }
   $('#mbGrid').addEventListener('click', e => { const b = e.target.closest('.mbt'); if (b) start(b.dataset.id); });
 
   // ---------- Bauen ----------
-  function start(id) {
-    M = MODELLE.find(m => m.id === id); cur = -1; th = M.th;
+  function start(id, weiter) {
+    M = MODELLE.find(m => m.id === id); th = M.th;
+    const l = st().lauf; cur = weiter && l && l.id === id ? Math.min(l.cur, M.steps.length - 1) : -1;
     $('#mbTip').style.opacity = 1; show('mbbau'); render(false); dreh();
   }
   function dreh() {   // Übersicht dreht sich langsam, bis gebaut wird
@@ -53,6 +55,10 @@ export function magnetbau({ S, sichern, show, ton }) {
   }
   function render(pop) {
     const n = M.steps.length; view(pop);
+    // angefangenes Modell merken (für „Weiter“ auf dem Willkommensbildschirm), fertig gebautes vergessen
+    const l = st().lauf;
+    if (cur >= 0 && cur < n) { st().lauf = { id: M.id, cur, t: Date.now() }; sichern(); }
+    else if (cur >= n && l && l.id === M.id) { delete st().lauf; sichern(); }
     $('#mbSteps').innerHTML = cur < 0 ? '' : M.steps.map((_, i) => `<i class="${i < cur ? 'on' : i === cur ? 'cur' : ''}"></i>`).join('');
     let h = '';
     if (cur < 0) {
@@ -95,5 +101,10 @@ export function magnetbau({ S, sichern, show, ton }) {
   };
   // für den automatischen Test
   window.MB = { MODELLE, start, get cur() { return cur; }, set cur(v) { cur = v; render(false); } };
-  return { wahl, stop: () => cancelAnimationFrame(spin) };
+  // angefangenes Modell: Bild und Fortschritt für den Weiter-Knopf
+  function angefangen() {
+    const l = st().lauf, m = l && MODELLE.find(x => x.id === l.id);
+    return m ? { m, cur: l.cur, n: m.steps.length, bild: vorschau(m, m.th, l.cur) } : null;
+  }
+  return { wahl, angefangen, weiter: () => { const l = st().lauf; if (l) start(l.id, true); }, stop: () => cancelAnimationFrame(spin) };
 }
