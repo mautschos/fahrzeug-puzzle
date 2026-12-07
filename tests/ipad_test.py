@@ -149,6 +149,45 @@ with sync_playwright() as pw:
     page.screenshot(path=str(OUT / "a6_150.png"))
     page.tap("#bHome")
 
+    # Magnetbau: Auswahl, ein Modell Schritt für Schritt bauen, Stern in der Auswahl
+    page.tap("#bMagnet"); page.wait_for_timeout(400)
+    n_mb = page.evaluate("document.querySelectorAll('#mbGrid .mbt').length")
+    check("Magnetbau: Auswahl mit allen Modellen", page.is_visible("#s-mbwahl") and n_mb == page.evaluate("window.MB.MODELLE.length") and n_mb >= 60, f"{n_mb} Modelle")
+    check("Magnetbau: leichte Modelle zuerst", page.evaluate("[...document.querySelectorAll('#mbGrid .mbt')].map(e => e.querySelectorAll('.mbd i.on').length).every((d, i, a) => !i || a[i-1] <= d)"))
+    check("Magnetbau: Kacheln zeigen das Modell", page.evaluate("[...document.querySelectorAll('#mbGrid .mbt')].every(e => e.querySelectorAll('svg polygon').length > 3)"))
+    page.screenshot(path=str(OUT / "c1_magnet_wahl.png"))
+    page.tap("#mbGrid .mbt:nth-child(1)"); page.wait_for_timeout(300)
+    check("Magnetbau: Übersicht mit Teileliste", page.is_visible("#s-mbbau") and page.evaluate("document.querySelectorAll('#mbSide .row').length") >= 1)
+    page.screenshot(path=str(OUT / "c2_magnet_uebersicht.png"))
+    page.tap("#mbGo"); page.wait_for_timeout(300)
+    check("Magnetbau: Schritt 1 zeigt 1–4 Teile und den Umriss", 1 <= page.evaluate("document.querySelectorAll('#mbSide .pi').length") <= 4 and page.evaluate("document.querySelectorAll('#mbView .ghost').length") > 0)
+    page.tap("#mbGo"); page.wait_for_timeout(300)
+    page.screenshot(path=str(OUT / "c3_magnet_schritt.png"))
+    page.tap("#mbBk"); page.wait_for_timeout(200)
+    check("Magnetbau: Schritt zurück", page.evaluate("window.MB.cur") == 0)
+    # Drehen mit dem Finger
+    vor = page.inner_html("#mbView")
+    sb = page.locator("#mbStage").bounding_box(); page.mouse.move(sb["x"] + 200, sb["y"] + 300); page.mouse.down(); page.mouse.move(sb["x"] + 400, sb["y"] + 300, steps=5); page.mouse.up()
+    check("Magnetbau: Modell dreht mit dem Finger", page.inner_html("#mbView") != vor)
+    while page.evaluate("window.MB.cur < window.MB.MODELLE.find(m => m.id === document.querySelector('#mbGrid .mbt').dataset.id).steps.length"):
+        page.tap("#mbGo"); page.wait_for_timeout(60)
+    page.wait_for_timeout(500)
+    check("Magnetbau: fertig mit Sternen", page.evaluate("document.querySelectorAll('#mbSide .mbstars svg').length") == 3)
+    page.screenshot(path=str(OUT / "c4_magnet_fertig.png"))
+    page.tap("#mbGo"); page.wait_for_timeout(300)
+    check("Magnetbau: Stern am gebauten Modell", page.is_visible("#mbGrid .mbt:nth-child(1) .mark.star"))
+    check("Magnetbau: Stand gespeichert", page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fahrzeug-puzzle.v1')).mb.done).length") == 1)
+    # alle Modelle einmal ganz und in jedem Schritt zeichnen
+    alle = page.evaluate("""() => { const f = []; for (const m of window.MB.MODELLE) { window.MB.start(m.id);
+        for (let i = 0; i <= m.steps.length; i++) { window.MB.cur = i; if (!document.querySelector('#mbView svg polygon') && i) f.push(m.id + ':' + i); } } return f; }""")
+    check("Magnetbau: alle Modelle in jedem Schritt zeichenbar", not alle, ", ".join(alle[:3]))
+    big = page.evaluate("window.MB.MODELLE.reduce((b, m, i, a) => m.steps.flat().length > a[b].steps.flat().length ? i : b, 0)")
+    page.evaluate(f"window.MB.start(window.MB.MODELLE[{big}].id)"); page.evaluate(f"window.MB.cur = Math.floor(window.MB.MODELLE[{big}].steps.length / 2)"); page.wait_for_timeout(300)
+    page.screenshot(path=str(OUT / "c5_magnet_gross.png"))
+    page.tap("#mbBack"); page.wait_for_timeout(200)
+    page.click("#s-mbwahl [data-go=start]"); page.wait_for_timeout(200)
+    check("Magnetbau: zurück zum Start", page.is_visible("#s-start"))
+
     # Eltern-Bereich
     hold(page, "#bGear")
     check("Eltern-Bereich öffnet nach Halten", page.is_visible("#s-parents"))

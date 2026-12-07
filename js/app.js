@@ -3,11 +3,12 @@ import { Puzzle, GRIDS, rnd } from './puzzle.js';
 import { Fest, SZENEN } from './fest.js';
 import { ton, weck, tonAn } from './ton.js';
 import { machePdf, teilePdf } from './pdf.js';
+import { magnetbau } from './magnetbau.js';
 
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.12.0';
+window.APP_VERSION = '0.13.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -31,12 +32,14 @@ tonAn(S.settings.sound);
 let K = { kategorien: [], bilder: [] }, FARBE = {};
 let puzzle = null, aktuell = null, aktRun = null;
 const fest = new Fest($('#s-puzzle'));
+let MB = null;   // Magnetbau, wird unten eingerichtet
 window.FEST = fest;   // für den automatischen Test
 
 // ---------- Hilfen ----------
 function show(name) {
   document.querySelectorAll('.scr').forEach(s => { s.hidden = s.id !== 's-' + name; });
   if (name !== 'puzzle') { fest.stop(); }
+  if (name !== 'mbbau' && MB) MB.stop();
 }
 // Übergang: Bild-Kopie liegt fest über allem und fliegt von einer Stelle zur nächsten
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)');
@@ -374,7 +377,7 @@ $('#pReset').addEventListener('click', e => {
   if (!b.dataset.sicher) { b.dataset.sicher = 1; b.textContent = 'Wirklich alles zurücksetzen? Nochmal tippen'; clearTimeout(b.t);
     b.t = setTimeout(() => { delete b.dataset.sicher; b.textContent = text; }, 4000); return; }
   clearTimeout(b.t); delete b.dataset.sicher; b.textContent = text;
-  S.done = {}; S.runs = {}; S.album = []; sichern(); startTag = ''; ladeStart(); toast('Fortschritt und Album sind zurückgesetzt.');
+  S.done = {}; S.runs = {}; S.album = []; S.mb = { done: {} }; sichern(); startTag = ''; ladeStart(); toast('Fortschritt und Album sind zurückgesetzt.');
   $('#pInfo').textContent = `0 Puzzles geschafft · ${K.bilder.length} Bilder · Fassung ${window.APP_VERSION || ''}`;
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
@@ -394,6 +397,10 @@ document.querySelectorAll('#s-parents .seg').forEach(seg => seg.addEventListener
 [['#pEdge', 'edge'], ['#pGridK', 'grid'], ['#pHand', 'hand'], ['#pDaneben', 'daneben']].forEach(([id, k]) =>
   $(id).addEventListener('change', e => { S.settings.hilfen[k] = e.target.checked; sichern(); }));
 $('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; tonAn(S.settings.sound); sichern(); });
+
+// ---------- Magnetbau ----------
+MB = magnetbau({ S, sichern, show, ton });
+$('#bMagnet').addEventListener('click', () => MB.wahl());
 
 // ---------- Start der App ----------
 (async function () {
