@@ -1,6 +1,6 @@
 // Fahrzeug-Puzzle: Bildschirme, Speicherstand, Bilder. Mechanik in puzzle.js, Feier in fest.js, PDF in pdf.js.
 import { Puzzle, GRIDS, rnd } from './puzzle.js';
-import { Fest, SZENEN } from './fest.js';
+import { Fest } from './fest.js';
 import { ton, weck, tonAn } from './ton.js';
 import { machePdf, teilePdf } from './pdf.js';
 import { magnetbau } from './magnetbau.js';
@@ -8,7 +8,7 @@ import { magnetbau } from './magnetbau.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.13.0';
+window.APP_VERSION = '0.13.1';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -19,14 +19,7 @@ if (!STUFEN.includes(S.last.n)) S.last.n = 24;
 // Hilfen (Eltern-Bereich): -1 = immer, 0 = aus, sonst so oft je Puzzle; auto = Sekunden bis der Platz leuchtet (0 = aus)
 const HILFEN = { eye: -1, hint: -1, edge: true, grid: true, auto: 20, hand: true, daneben: false };
 S.settings.hilfen = Object.assign({}, HILFEN, S.settings.hilfen || {});
-if (!S.settings.szene) S.settings.szene = 'fahrzeug';
-// Fertig-Szene passend zum Fahrzeug (einzelne Bilder können eine eigene haben)
-const SZENE_KAT = { autos: 'waschen', busse: 'waschen', zuege: 'teile', baustelle: 'teile', feuerwehr: 'blasen', schiffe: 'blasen', flugzeuge: 'feuerwerk', traktoren: 'sterne' };
-const SZENE_BILD = { 'zuege-13': 'waschen' };
-function szeneFuer(b) {
-  if (S.settings.szene === 'wechsel') { S.szeneNr = ((S.szeneNr || 0) + 1) % SZENEN.length; sichern(); return SZENEN[S.szeneNr]; }
-  return SZENE_BILD[b.id] || SZENE_KAT[b.kat] || 'feuerwerk';
-}   // 12 gibt es ab 0.8 nicht mehr
+delete S.settings.szene; delete S.szeneNr;   // Fertig-Szenen aus 0.12 gibt es nicht mehr
 tonAn(S.settings.sound);
 
 let K = { kategorien: [], bilder: [] }, FARBE = {};
@@ -215,10 +208,11 @@ async function spiele(id, n, weiter, von) {
         S.done[id] = { n: run.n, datum: datumHeute() };
         S.album = S.album.filter(a => a.id !== id); S.album.unshift({ id, n: run.n, datum: datumHeute() });
         sichern(); ton.fertig();
-        // Fahrzeug-Moment: Bild glänzt, das Fahrzeug macht sein Geräusch, dann die Fertig-Szene; danach fliegt das Bild klein zum Haus
+        // Fahrzeug-Moment: das Fahrzeug macht sein Geräusch, dann Feuerwerk oder Ballons über dem Brett; das Bild fliegt klein zum Haus.
+        // Die Feier blockiert nichts: Haus und Weiter bleiben antippbar.
         festT = setTimeout(() => { if (nr !== startNr) return; ton.fahrzeug(b.kat);
-          if (RUHIG.matches || !puzzle) { insHaus(img.src); return; }
-          fest.szene(szeneFuer(b), { src: img.src, G: puzzle.G, fertig: () => { if (nr === startNr) insHaus(img.src); } }); }, 600);
+          if (!RUHIG.matches) fest.los();
+          festT = setTimeout(() => { if (nr === startNr) insHaus(img.src); }, 1800); }, 600);
       },
     },
   });
@@ -382,16 +376,16 @@ $('#pReset').addEventListener('click', e => {
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
 $('#pGhost').addEventListener('change', e => { S.settings.ghost = e.target.checked; sichern(); if (puzzle) puzzle.setGhost(S.settings.ghost); });
-// Hilfen und Fertig-Szene einstellen
+// Hilfen einstellen
 function elternHilfen() {
   const H = S.settings.hilfen;
-  document.querySelectorAll('#s-parents .seg').forEach(seg => { const k = seg.dataset.h, v = k === 'szene' ? S.settings.szene : String(H[k]);
+  document.querySelectorAll('#s-parents .seg').forEach(seg => { const k = seg.dataset.h, v = String(H[k]);
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); });
   $('#pEdge').checked = H.edge; $('#pGridK').checked = H.grid; $('#pHand').checked = H.hand; $('#pDaneben').checked = H.daneben;
 }
 document.querySelectorAll('#s-parents .seg').forEach(seg => seg.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const k = seg.dataset.h;
-  if (k === 'szene') S.settings.szene = b.dataset.v; else S.settings.hilfen[k] = +b.dataset.v;
+  S.settings.hilfen[k] = +b.dataset.v;
   sichern(); elternHilfen();
 }));
 [['#pEdge', 'edge'], ['#pGridK', 'grid'], ['#pHand', 'hand'], ['#pDaneben', 'daneben']].forEach(([id, k]) =>

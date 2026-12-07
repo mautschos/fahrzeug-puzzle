@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     solve(page); page.wait_for_timeout(700)
     check("Puzzle fertig", page.evaluate("document.getElementById('s-puzzle').classList.contains('done')"))
     page.wait_for_timeout(2200)
-    check("Weniger Bewegung: keine Fertig-Szene", page.evaluate("!document.querySelector('#s-puzzle .fz')"))
+    check("Weniger Bewegung: keine Ballons", page.evaluate("!document.querySelector('#balloons .bal')"))
 
     check("Fertig-Bildschirm ohne Drucker", page.query_selector("#doneBar #bPrint") is None)
     page.wait_for_timeout(3200)
@@ -246,15 +246,31 @@ with sync_playwright() as pw:
     lose = p2.locator("#layer .pc:not(.placed)").first.bounding_box()
     p2.mouse.move(lose["x"] + lose["width"] / 2, lose["y"] + lose["height"] / 2); p2.mouse.down(); p2.mouse.move(mx + 40, my + 30, steps=6); p2.mouse.up(); p2.wait_for_timeout(600)
     check("Zweimal daneben: Platz leuchtet nicht (vorerst aus)", not p2.evaluate("document.getElementById('glow').classList.contains('on')"))
-    # Fertig-Szene (mit Bewegung): Bild bildschirmfüllend, kein Weiter-Knopf, danach zurück aufs Brett
+    # Feier (mit Bewegung): Feuerwerk über dem Brett, Weiter-Knopf erscheint, nichts blockiert die Knöpfe
     p2.evaluate("""async () => { const m = await import('/js/puzzle.js'), C = m.Puzzle.prototype.layout;
         m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; window.dispatchEvent(new Event('resize')); }"""); p2.wait_for_timeout(400)
-    solve(p2); p2.wait_for_timeout(2600)
-    check("Fertig-Szene läuft bildschirmfüllend", p2.evaluate("!!document.querySelector('#s-puzzle .fz .fz-bild') && document.getElementById('s-puzzle').classList.contains('szene')"))
-    check("Während der Szene kein Weiter-Knopf", p2.evaluate("getComputedStyle(document.getElementById('doneBar')).opacity") == "0")
-    p2.screenshot(path=str(OUT / "b9_szene.png"))
-    p2.evaluate("window.FEST.schluss(true)"); p2.wait_for_timeout(1200)
-    check("Szene endet, Bild zurück auf dem Brett", p2.evaluate("!document.querySelector('#s-puzzle .fz') && !document.getElementById('s-puzzle').classList.contains('szene')"))
+    solve(p2); p2.wait_for_timeout(1500)
+    check("Feier: Feuerwerk läuft", p2.evaluate("window.FEST.rockets.length + window.FEST.parts.length") > 0)
+    check("Feier: keine Vollbild-Szene", p2.evaluate("!document.querySelector('#s-puzzle .fz') && !document.getElementById('s-puzzle').classList.contains('szene')"))
+    p2.screenshot(path=str(OUT / "b9_feier.png"))
+    p2.wait_for_timeout(2500)
+    oben = p2.evaluate("""() => { const b = document.getElementById('bNext').getBoundingClientRect(), h = document.getElementById('bHome').getBoundingClientRect();
+        const t = (r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [t(b).closest('#bNext') !== null, t(h).closest('#bHome') !== null]; }""")
+    check("Feier: Weiter und Haus antippbar", all(oben), str(oben))
+    # nächstes Puzzle: Ballons, Knöpfe bleiben frei, ein Ballon platzt
+    p2.tap("#bNext"); p2.wait_for_timeout(2800); p2.tap("#selOpts .pz:nth-child(1)") if p2.is_visible("#s-select") else None
+    if p2.is_visible("#s-select"): p2.tap("#bGo"); p2.wait_for_timeout(2800)
+    p2.evaluate("""async () => { const m = await import('/js/puzzle.js'), C = m.Puzzle.prototype.layout;
+        m.Puzzle.prototype.layout = function () { window.__puzzle = this; return C.call(this); }; window.dispatchEvent(new Event('resize')); }"""); p2.wait_for_timeout(400)
+    solve(p2); p2.wait_for_timeout(3200)
+    nb = p2.evaluate("document.querySelectorAll('#balloons .bal').length")
+    check("Feier: beim nächsten Puzzle Ballons", nb > 0, f"{nb} Ballons")
+    p2.screenshot(path=str(OUT / "b9_ballons.png"))
+    oben = p2.evaluate("""() => { const b = document.getElementById('bNext').getBoundingClientRect(), h = document.getElementById('bHome').getBoundingClientRect();
+        const t = (r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [!!t(b).closest('#bNext'), !!t(h).closest('#bHome')]; }""")
+    check("Ballons: Weiter und Haus antippbar", all(oben), str(oben))
+    p2.tap("#bHome"); p2.wait_for_timeout(700)
+    check("Ballons: Haus führt zum Start, Feier weg", p2.evaluate("!document.getElementById('s-start').hidden && !document.querySelector('#balloons .bal')"))
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 
