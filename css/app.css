@@ -296,3 +296,11 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 .weiter .wring{position:relative;width:8cqw;height:8cqw;border-radius:50%;background:conic-gradient(var(--go) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
 .weiter .wring::after{content:"";position:absolute;inset:12%;border-radius:50%;background:var(--go)}
 .weiter .wring svg{position:relative;z-index:1;width:44%;height:44%;fill:#fff;margin-left:8%}
+/* Eigene Bilder im Eltern-Bereich */
+.zeile.eigen{gap:12px}
+.zeile.eigen img{width:64px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:#EEF0F3}
+.zeile.eigen input{text-align:left;flex:1;min-width:0;border:0;background:none;font:inherit;font-weight:500;color:var(--ink);padding:4px 0;touch-action:manipulation}
+.zeile.eigen .weg{flex:none;color:#D93B2B;font-weight:600;padding:8px 4px}
+#pEigenListe>.zeile:first-child{border-top:0}
+.zeile.leer{color:var(--mut);font-weight:500;margin:0}
+.zeile.leer[hidden]{display:none}

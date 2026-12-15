@@ -5,11 +5,12 @@ import { ton, weck, tonAn } from './ton.js';
 import { machePdf, teilePdf } from './pdf.js';
 import { magnetbau } from './magnetbau.js';
 import { szene } from './mb-vorschau.js';
+import * as EIGEN from './eigene.js';
 
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.14.0';
+window.APP_VERSION = '0.15.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -70,10 +71,14 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 // Reihenfolge: reihum aus den Sorten (Feuerwehr, Auto, Bagger, Zug …), damit es bunt gemischt ist. Immer gleich, damit man Bilder wiederfindet.
 let MIX = [];
 function mische() {
-  const fotos = K.bilder.filter(b => /^https:/.test(b.quelle || '')), rest = K.bilder.filter(b => !fotos.includes(b));
+  const fotos = K.bilder.filter(b => /^https:/.test(b.quelle || '')), eigen = K.bilder.filter(b => b.eigen);
+  const rest = K.bilder.filter(b => !fotos.includes(b) && !b.eigen);
   const je = K.kategorien.map(k => fotos.filter(b => b.kat === k.id)), out = [];
   for (let i = 0; je.some(l => i < l.length); i++) je.forEach(l => { if (l[i]) out.push(l[i]); });
   MIX = out.concat(rest);
+  // eigene Bilder gleichmäßig dazwischen, das erste schon an zweiter Stelle
+  const schritt = Math.max(2, Math.floor(MIX.length / (eigen.length + 1)));
+  eigen.forEach((b, i) => MIX.splice(Math.min(1 + i * (schritt + 1), MIX.length), 0, b));
 }
 function tagesBild() { return MIX[hash(new Date().toDateString()) % MIX.length]; }
 function fortschritt(id) { const r = S.runs[id]; return r && r.state ? Math.round(100 * r.state.placed.filter(Boolean).length / r.n) : (r ? 0 : null); }
@@ -327,7 +332,7 @@ async function pdfBlatt(id, n, datum) {
 halten($('#bGear'), () => {
   $('#pName').value = S.settings.name; $('#pGhost').checked = S.settings.ghost; $('#pSound').checked = S.settings.sound;
   elternHilfen();
-  $('#pInfo').textContent = `${Object.keys(S.done).length} Puzzles geschafft · ${K.bilder.length} Bilder · Fassung ${window.APP_VERSION || ''}`;
+  info(); eigeneListe();
   elternStatus();
   const ol = $('#pCredits'); ol.textContent = '';
   for (const b of K.bilder) {
@@ -339,7 +344,7 @@ halten($('#bGear'), () => {
 });
 // Alle Bilder einmal laden, damit der Offline-Speicher sie hat (z. B. vor einer Autofahrt)
 $('#pOffline').addEventListener('click', async e => {
-  const btn = e.currentTarget, liste = K.bilder.flatMap(b => [b.datei, b.klein]);
+  const btn = e.currentTarget, liste = K.bilder.filter(b => !b.eigen).flatMap(b => [b.datei, b.klein]);
   btn.disabled = true; let n = 0, fehl = 0;
   for (let i = 0; i < liste.length; i += 6) {
     await Promise.all(liste.slice(i, i + 6).map(u => fetch(u).then(r => { if (!r.ok) fehl++; }).catch(() => fehl++)));
@@ -353,7 +358,7 @@ async function schuetze() { try { if (navigator.storage && navigator.storage.per
 async function elternStatus() {
   try { $('#pPersist').textContent = navigator.storage && navigator.storage.persisted && await navigator.storage.persisted() ? 'Ja' : 'Nein – App über den Home-Bildschirm starten'; }
   catch (e) { $('#pPersist').textContent = 'unbekannt'; }
-  try { const c = await caches.open('fp-bilder'), n = (await c.keys()).filter(r => !/\/klein\//.test(r.url)).length; $('#pOffStat').textContent = `${Math.min(n, K.bilder.length)} von ${K.bilder.length}`; }
+  try { const c = await caches.open('fp-bilder'), n = (await c.keys()).filter(r => !/\/klein\//.test(r.url)).length; const nk = K.bilder.filter(b => !b.eigen).length; $('#pOffStat').textContent = `${Math.min(n, nk)} von ${nk}`; }
   catch (e) { $('#pOffStat').textContent = 'unbekannt'; }
 }
 $('#pSichern').addEventListener('click', async () => {
@@ -374,7 +379,7 @@ $('#pReset').addEventListener('click', e => {
     b.t = setTimeout(() => { delete b.dataset.sicher; b.textContent = text; }, 4000); return; }
   clearTimeout(b.t); delete b.dataset.sicher; b.textContent = text;
   S.done = {}; S.runs = {}; S.album = []; S.mb = { done: {} }; sichern(); startTag = ''; ladeStart(); toast('Fortschritt und Album sind zurückgesetzt.');
-  $('#pInfo').textContent = `0 Puzzles geschafft · ${K.bilder.length} Bilder · Fassung ${window.APP_VERSION || ''}`;
+  info();
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
 $('#pGhost').addEventListener('change', e => { S.settings.ghost = e.target.checked; sichern(); if (puzzle) puzzle.setGhost(S.settings.ghost); });
@@ -393,6 +398,55 @@ document.querySelectorAll('#s-parents .seg').forEach(seg => seg.addEventListener
 [['#pEdge', 'edge'], ['#pGridK', 'grid'], ['#pHand', 'hand'], ['#pDaneben', 'daneben']].forEach(([id, k]) =>
   $(id).addEventListener('change', e => { S.settings.hilfen[k] = e.target.checked; sichern(); }));
 $('#pSound').addEventListener('change', e => { S.settings.sound = e.target.checked; tonAn(S.settings.sound); sichern(); });
+
+function info() {
+  const ne = K.bilder.filter(b => b.eigen).length;
+  $('#pInfo').textContent = `${Object.keys(S.done).length} Puzzles geschafft · ${K.bilder.length} Bilder${ne ? `, davon ${ne} eigene` : ''} · Fassung ${window.APP_VERSION || ''}`;
+}
+
+// ---------- Eigene Bilder (nur auf diesem iPad) ----------
+let EIGENE = [];
+const url = d => URL.createObjectURL(d instanceof Blob ? d : new Blob([d], { type: 'image/jpeg' }));
+function eigeneInKatalog() {
+  K.bilder.filter(b => b.eigen).forEach(b => { URL.revokeObjectURL(b.datei); URL.revokeObjectURL(b.klein); });
+  K.bilder = K.bilder.filter(b => !b.eigen);
+  for (const r of EIGENE) {
+    K.bilder.push({ id: r.id, name: r.name, kat: 'eigene', eigen: true, datei: url(r.datei), klein: url(r.klein) });
+    FARBE[r.id] = r.farbe;
+  }
+  mische(); startTag = '';
+}
+function eigeneListe() {
+  const box = $('#pEigenListe'); box.textContent = '';
+  for (const r of EIGENE) {
+    const b = bild(r.id), z = document.createElement('div'); z.className = 'zeile eigen';
+    z.innerHTML = `<img alt=""><input maxlength="60" autocomplete="off" aria-label="Name des Bildes"><button class="weg" aria-label="Bild entfernen">Entfernen</button>`;
+    z.querySelector('img').src = b ? b.klein : '';
+    const inp = z.querySelector('input'); inp.value = r.name;
+    inp.addEventListener('change', async () => { r.name = inp.value.trim() || r.name; inp.value = r.name; if (b) b.name = r.name; await EIGEN.speichere(r).catch(() => {}); });
+    const weg = z.querySelector('.weg');
+    weg.addEventListener('click', async () => {
+      if (!weg.dataset.sicher) { weg.dataset.sicher = 1; weg.textContent = 'Wirklich?'; clearTimeout(weg.t); weg.t = setTimeout(() => { delete weg.dataset.sicher; weg.textContent = 'Entfernen'; }, 4000); return; }
+      await EIGEN.loesche(r.id).catch(() => {});
+      EIGENE = EIGENE.filter(x => x !== r); delete S.runs[r.id]; delete S.done[r.id]; S.album = S.album.filter(a => a.id !== r.id); sichern();
+      eigeneInKatalog(); ladeStart(); eigeneListe(); info();
+    });
+    box.appendChild(z);
+  }
+  $('#pEigenLeer').hidden = EIGENE.length > 0;
+}
+$('#pEigen').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const lab = $('#pEigenKnopf'), text = lab.firstChild.textContent; let ok = 0, fehl = 0;
+  for (const [i, f] of files.entries()) {
+    lab.firstChild.textContent = `Bilder werden aufbereitet … ${i + 1} von ${files.length}`;
+    try { const r = await EIGEN.aufbereiten(f, EIGENE.length + 1); await EIGEN.speichere(r); EIGENE.push(r); ok++; }
+    catch (err) { fehl++; }
+  }
+  lab.firstChild.textContent = text;
+  eigeneInKatalog(); ladeStart(); eigeneListe(); info(); schuetze();
+  toast(fehl ? `${ok} Bilder hinzugefügt, ${fehl} ließen sich nicht öffnen.` : `${ok} ${ok === 1 ? 'Bild' : 'Bilder'} hinzugefügt.`);
+});
 
 // ---------- Magnetbau ----------
 MB = magnetbau({ S, sichern, show, ton });
@@ -425,6 +479,7 @@ $('#wMbWeiter').addEventListener('click', () => MB.weiter());
   catch (e) { toast('Bilder konnten nicht geladen werden.'); return; }
   try { FARBE = await (await fetch('bilder/farben.json')).json(); } catch (e) { /* ohne Farben weiter */ }
   schuetze();
-  mische(); ladeStart(); show('willkommen');
+  EIGENE = await EIGEN.alle(); eigeneInKatalog();
+  ladeStart(); show('willkommen');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
