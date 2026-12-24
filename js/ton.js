@@ -71,6 +71,10 @@ export const ton = {
     osz('sine', 190 * k, t, .09, .32, 95 * k, .002, .08); rauschen(t, .03, 'bandpass', 2600 * k, 1.2, .22); osz('triangle', 900 * k, t, .06, .05, 0, .002, .05); }),
   tipp: sicher(() => { const t = jetzt(); glocke(t, 988, .06, .5); glocke(t + .12, 1319, .05, .6); }),
   rahmen: sicher(() => { const t = jetzt(); [523, 659, 784].forEach((f, i) => glocke(t + i * .09, f, .07, .7)); }),
+  // Fehlersuche: gefunden (wird höher), daneben (weiches Plopp), Wasser zum Schluss
+  fund: sicher((f = 0) => { const t = jetzt(), k = 1 + f * .25; glocke(t, 784 * k, .09, .5); glocke(t + .1, 1047 * k, .08, .7); }),
+  daneben: sicher(() => { osz('sine', 240, jetzt(), .16, .1, 150, .005, .13); }),
+  wasser: sicher(() => { const t = jetzt(), r = rauschen(t, 4.6, 'lowpass', 300, .7, .3, 1.2, 1.8); r.bf.frequency.linearRampToValueAtTime(1500, t + 1.3); r.bf.frequency.linearRampToValueAtTime(350, t + 4.5); }),
   fertig: sicher(() => { const t = jetzt(); [523, 659, 784, 1047].forEach((f, i) => glocke(t + i * .13, f, .09, 1.1)); }),
   fahrzeug: sicher(kat => { const fn = FAHRZEUG[kat]; if (fn) fn(jetzt(.02)); }),
 };

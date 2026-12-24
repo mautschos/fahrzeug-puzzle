@@ -42,10 +42,11 @@
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2Zm0 18h2v4h-2ZM1 11h4v2H1Zm18 0h4v2h-4ZM4.2 2.8l2.8 2.8-1.4 1.4-2.8-2.8Zm12.8 12.8 2.8 2.8-1.4 1.4-2.8-2.8Zm2.8-12.8 1.4 1.4-2.8 2.8L17 5.6ZM7 17l1.4 1.4-2.8 2.8-1.4-1.4Z"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.2 4.1 12 9.9l5.8-5.8a1.5 1.5 0 1 1 2.1 2.1L14.1 12l5.8 5.8a1.5 1.5 0 0 1-2.1 2.1L12 14.1l-5.8 5.8a1.5 1.5 0 0 1-2.1-2.1L9.9 12 4.1 6.2a1.5 1.5 0 0 1 2.1-2.1Z"/></symbol>
     <symbol id="i-piece" viewBox="5 8 90 84"><path d="M20 20H40C40 28 44 30 50 30S60 28 60 20H80V40C88 40 90 44 90 50S88 60 80 60V80H60C60 72 56 70 50 70S40 72 40 80H20V60C12 60 10 56 10 50S12 40 20 40Z"/></symbol>
+    <defs><linearGradient id="fsHimmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC8F2"/><stop offset="1" stop-color="#D8F1FB"/></linearGradient></defs>
     <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M7 2h6a2 2 0 0 1 2 2v7h-2V5H7v14h4v2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 13h5a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Zm1.5-11.5A6 6 0 0 1 22 9h1.5l-2.5 3-2.5-3H20a4 4 0 0 0-3.5-3.5Z"/></symbol>
   </svg>
 
-  <!-- WILLKOMMEN: erster Bildschirm, Gruß und die beiden Spiele -->
+  <!-- WILLKOMMEN: erster Bildschirm, Gruß und die drei Spiele -->
   <section class="scr" id="s-willkommen">
     <div class="sterne" aria-label="Sterne"><svg><use href="#i-star"/></svg><b id="wSterne">0</b></div>
     <h1 class="gruss">Hallo <span id="wName">du</span>!</h1>
@@ -55,6 +56,7 @@
         <button class="weiter" id="wPzWeiter" aria-label="Puzzle weiterspielen" hidden><span class="mini-bild"></span><span class="wring" style="--p:0"><svg><use href="#i-play"/></svg></span></button></div>
       <div><button class="spiel sm" id="wMagnet" aria-label="Magnetbau"><svg viewBox="0 0 24 24"><path d="M12 2.6 20.5 7.3 12 12 3.5 7.3Z" fill="#FFC23D" stroke="#D99A12" stroke-width=".6" stroke-linejoin="round"/><path d="M3.5 7.3 12 12v9.4L3.5 16.7Z" fill="#FF5A4F" stroke="#D63A30" stroke-width=".6" stroke-linejoin="round"/><path d="M20.5 7.3 12 12v9.4l8.5-4.7Z" fill="#3D8BFF" stroke="#1F67D6" stroke-width=".6" stroke-linejoin="round"/></svg></button>
         <button class="weiter" id="wMbWeiter" aria-label="Weiterbauen" hidden><span class="mini-bild"></span><span class="wring" style="--p:0"><svg><use href="#i-play"/></svg></span></button></div>
+      <div><button class="spiel sf" id="wFehler" aria-label="Fehlersuche"><svg viewBox="0 0 24 24"><path d="m15.5 15.5 5.5 5.5" stroke="#4A5663" stroke-width="3.2" stroke-linecap="round"/><circle cx="10" cy="10" r="7" fill="#DDF3FF" stroke="#1FAE5B" stroke-width="2.4"/><path d="m10 6 1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8L6 8.9l2.8-.3Z" fill="#FFB800"/></svg></button></div>
     </div>
   </section>
 
@@ -127,6 +129,16 @@
     <div class="mbside" id="mbSide"></div>
   </section>
 
+  <!-- FEHLERSUCHE: zwei Bilder vergleichen, Unterschiede antippen -->
+  <section class="scr" id="s-fehler" hidden>
+    <button class="rb" data-go="willkommen" style="left:2cqw" aria-label="Zum Start"><svg><use href="#i-home"/></svg></button>
+    <button class="rb" id="fsTipp" style="right:2cqw" aria-label="Tipp"><svg><use href="#i-bulb"/></svg></button>
+    <div class="fs-paar"><div id="fsLinks" role="img" aria-label="Erstes Bild"></div><div id="fsRechts" role="img" aria-label="Zweites Bild mit Fehlern"></div></div>
+    <div class="fs-lupen" id="fsLupen" aria-hidden="true"></div>
+    <button id="fsWeiter" aria-label="Nächstes Bild" hidden><svg><use href="#i-next"/></svg></button>
+    <div id="fsFx" aria-hidden="true"></div>
+  </section>
+
   <!-- ELTERN: der einzige Bereich mit Text -->
   <section class="scr" id="s-parents" hidden>
     <div class="parents">
@@ -163,6 +175,11 @@
         <label class="zeile">Bild blass im Hintergrund<input type="checkbox" class="schalter" id="pGhost"></label>
       </div>
       <p class="fuss">Zahnrad und Drucker im Album reagieren nur, wenn man sie 2 Sekunden gedrückt hält.</p>
+      <h3>Fehlersuche</h3>
+      <div class="gruppe">
+        <div class="zeile stufen"><span>Fehler je Bild</span><div class="seg" data-h="fs"><button data-v="0">Wächst mit</button><button data-v="3">3</button><button data-v="6">6</button><button data-v="10">10</button></div></div>
+      </div>
+      <p class="fuss">„Wächst mit“ beginnt mit 3 Fehlern. Nach 3 geschafften Bildern sind es 6, nach 5 weiteren 10.</p>
       <h3>Offline und Spielstand</h3>
       <div class="gruppe">
         <div class="zeile"><span>Bilder offline</span><span class="wert" id="pOffStat">…</span></div>

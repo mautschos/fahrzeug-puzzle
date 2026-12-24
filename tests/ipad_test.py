@@ -33,6 +33,10 @@ def solve(page, limit=None):
         n += 1
     return n
 
+def fs_tippe(page, f, seite):   # Fehler in einem der beiden Bilder antippen
+    b = page.locator(f"#{seite} > svg").bounding_box()
+    page.touchscreen.tap(b["x"] + f["k"][0] / 1600 * b["width"], b["y"] + (f["k"][1] + 70) / 1200 * b["height"])
+
 def hold(page, sel, ms=2400):
     b = page.locator(sel).bounding_box()
     page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); page.mouse.down(); page.wait_for_timeout(ms); page.mouse.up()
@@ -213,8 +217,38 @@ with sync_playwright() as pw:
     check("Weiterbauen: richtiges Modell und Schritt", page.is_visible("#s-mbbau") and page.evaluate("window.MB.cur") == halb, f"Schritt {halb}")
     page.tap("#mbBack"); page.wait_for_timeout(200); page.click("#s-mbwahl [data-go=willkommen]"); page.wait_for_timeout(200)
 
+    # Fehlersuche: alle sechs Szenen durchspielen, Anzahl wächst 3 -> 6
+    check("Willkommen: drei Spiele", page.locator("#s-willkommen .spiel:visible").count() == 3)
+    st0 = int(page.inner_text("#wSterne")); page.tap("#wFehler"); page.wait_for_timeout(200)
+    gem = page.evaluate("['fsLinks', 'fsRechts'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, r.width / r.height]; }).concat([[innerWidth, innerHeight]])")
+    check("Fehlersuche: Bilder nebeneinander, 4:3, ganz im Bild", abs(gem[0][4] - 4 / 3) < .03 and gem[0][2] < gem[1][0] and gem[0][0] >= 0 and gem[1][2] <= gem[2][0] and gem[1][3] < gem[2][1], f"{gem[0][2] - gem[0][0]:.0f} px breit")
+    b = page.locator("#fsRechts > svg").bounding_box(); zahl = []; szenen = []
+    page.touchscreen.tap(b["x"] + b["width"] * .5, b["y"] + b["height"] * .985); page.wait_for_timeout(50)
+    check("Fehlersuche: Danebentippen zählt nicht", page.locator("#fsLupen .da").count() == 0)
+    page.tap("#fsTipp"); page.wait_for_timeout(60)
+    check("Fehlersuche: Lampe zeigt die Stelle in beiden Bildern", page.locator("#s-fehler .tipp").count() == 2)
+    alle_ok = True
+    for runde in range(6):
+        fe = page.evaluate("FS.an.map(f => ({ id: f.id, k: f.k }))"); zahl.append(len(fe)); szenen.append(page.evaluate("FS.szene"))
+        page.screenshot(path=str(OUT / f"d{runde}_fehler_{szenen[-1]}.png"))
+        for i, f in enumerate(fe):
+            fs_tippe(page, f, "fsLinks" if i % 2 else "fsRechts"); page.wait_for_timeout(30)
+            if page.locator("#fsLupen .da").count() != i + 1: alle_ok = False; print("     nicht getroffen:", szenen[-1], f)
+        if not page.is_visible("#fsWeiter"): alle_ok = False; break
+        page.tap("#fsWeiter"); page.wait_for_timeout(100)
+    check("Fehlersuche: jeder Fehler in jeder Szene antippbar", alle_ok)
+    check("Fehlersuche: sechs verschiedene Szenen", len(set(szenen)) == 6, ", ".join(szenen))
+    check("Fehlersuche: wächst von 3 auf 6", zahl == [3, 3, 3, 6, 6, 6], str(zahl))
+    page.tap("#s-fehler [data-go=willkommen]"); page.wait_for_timeout(200)
+    check("Fehlersuche: Sterne auf dem Willkommen", int(page.inner_text("#wSterne")) == st0 + 6)
+    page.screenshot(path=str(OUT / "d7_willkommen_drei.png"))
+    page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('fahrzeug-puzzle.v1')); window.__fsn = s.fs.n; })()")
+    check("Fehlersuche: Stand gespeichert", page.evaluate("window.__fsn") == 6)
+
     # Eltern-Bereich
     hold(page, "#bGear")
+    page.click("#s-parents .seg[data-h=fs] [data-v='10']")
+    check("Eltern: Fehler je Bild einstellbar", page.evaluate("JSON.parse(localStorage.getItem('fahrzeug-puzzle.v1')).settings.hilfen.fs") == 10)
     check("Eltern-Bereich öffnet nach Halten", page.is_visible("#s-parents"))
     nk = page.evaluate("document.querySelectorAll('#pCredits li').length")
     nb = page.evaluate("fetch('bilder/katalog.json').then(r => r.json()).then(k => k.bilder.filter(b => /^https:/.test(b.quelle)).length)")
@@ -233,6 +267,10 @@ with sync_playwright() as pw:
     check("Alle Bilddateien vorhanden", not bad_img, ", ".join(bad_img[:3]))
     page.click("#s-parents [data-go=willkommen]")
     check("Eltern: zurück zum Willkommen", page.is_visible("#s-willkommen"))
+    page.tap("#wFehler"); page.wait_for_timeout(150)
+    lu = page.evaluate("(() => { const l = [...document.querySelectorAll('#fsLupen i')].map(e => e.getBoundingClientRect()); return [l.length, l[0].left, l[l.length - 1].right, innerWidth]; })()")
+    check("Fehlersuche: 10 Fehler, Lupen passen nebeneinander", lu[0] == 10 and lu[1] > 0 and lu[2] < lu[3] * .9, str([round(x) for x in lu]))
+    page.tap("#s-fehler [data-go=willkommen]"); page.wait_for_timeout(150)
 
     # Eigene Bilder: hinzufügen, puzzeln, nach Neuladen noch da, entfernen
     nkat = page.evaluate("fetch('bilder/katalog.json').then(r => r.json()).then(k => k.bilder.length)")
@@ -326,6 +364,17 @@ with sync_playwright() as pw:
     a1 = p2.inner_html("#mbGrid .mbt:nth-child(1) .pic"); p2.wait_for_timeout(700)
     check("Magnetbau: Vorschaubild bewegt sich", p2.inner_html("#mbGrid .mbt:nth-child(1) .pic") != a1)
     p2.wait_for_timeout(2500); p2.screenshot(path=str(OUT / "c7_magnet_bewegt.png"))
+    # Fehlersuche mit Bewegung: Stern fliegt, Wasser steigt, Weiter bleibt frei, Verlassen räumt auf
+    p2.click("#s-mbwahl [data-go=willkommen]"); p2.wait_for_timeout(200); p2.tap("#wFehler"); p2.wait_for_timeout(300)
+    fe = p2.evaluate("FS.an.map(f => ({ k: f.k }))"); fs_tippe(p2, fe[0], "fsRechts"); p2.wait_for_timeout(250)
+    check("Fehlersuche: Funken und Stern beim Fund", p2.locator("#s-fehler .funke").count() == 18 and p2.locator("#fsFx svg").count() == 1)
+    p2.screenshot(path=str(OUT / "d8_fund.png")); p2.wait_for_timeout(800)
+    check("Fehlersuche: Stern landet in der Lupe", p2.locator("#fsLupen .da").count() == 1 and p2.locator("#fsFx svg").count() == 0)
+    for f in fe[1:]: fs_tippe(p2, f, "fsLinks")
+    p2.wait_for_timeout(2700); p2.screenshot(path=str(OUT / "d9_welle.png"))
+    check("Fehlersuche: Welle auf beiden Bildern, Weiter antippbar", p2.locator("#s-fehler .steigt").count() == 2 and p2.evaluate("(() => { const r = document.getElementById('fsWeiter').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('#fsWeiter'); })()"))
+    p2.tap("#fsWeiter"); p2.wait_for_timeout(200)
+    check("Fehlersuche: nächstes Bild ohne Reste", p2.locator("#s-fehler .steigt").count() == 0 and not p2.is_visible("#fsWeiter") and p2.locator("#fsLupen .da").count() == 0)
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 

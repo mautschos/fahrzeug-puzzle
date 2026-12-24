@@ -4,13 +4,14 @@ import { Fest } from './fest.js';
 import { ton, weck, tonAn } from './ton.js';
 import { machePdf, teilePdf } from './pdf.js';
 import { magnetbau } from './magnetbau.js';
+import { fehlersuche } from './fehlersuche.js';
 import { szene } from './mb-vorschau.js';
 import * as EIGEN from './eigene.js';
 
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.15.0';
+window.APP_VERSION = '0.16.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -19,7 +20,7 @@ function sichern() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 if (!S.ohneGeist) { S.settings.ghost = false; S.ohneGeist = 1; }   // blasses Hintergrundbild ab 0.6 aus
 if (!STUFEN.includes(S.last.n)) S.last.n = 24;
 // Hilfen (Eltern-Bereich): -1 = immer, 0 = aus, sonst so oft je Puzzle; auto = Sekunden bis der Platz leuchtet (0 = aus)
-const HILFEN = { eye: -1, hint: -1, edge: true, grid: true, auto: 20, hand: true, daneben: false };
+const HILFEN = { eye: -1, hint: -1, edge: true, grid: true, auto: 20, hand: true, daneben: false, fs: 0 };
 S.settings.hilfen = Object.assign({}, HILFEN, S.settings.hilfen || {});
 delete S.settings.szene; delete S.szeneNr;   // Fertig-Szenen aus 0.12 gibt es nicht mehr
 tonAn(S.settings.sound);
@@ -27,7 +28,7 @@ tonAn(S.settings.sound);
 let K = { kategorien: [], bilder: [] }, FARBE = {};
 let puzzle = null, aktuell = null, aktRun = null;
 const fest = new Fest($('#s-puzzle'));
-let MB = null;   // Magnetbau, wird unten eingerichtet
+let MB = null, FS = null;   // Magnetbau und Fehlersuche, werden unten eingerichtet
 window.FEST = fest;   // für den automatischen Test
 
 // ---------- Hilfen ----------
@@ -35,6 +36,7 @@ function show(name) {
   document.querySelectorAll('.scr').forEach(s => { s.hidden = s.id !== 's-' + name; });
   if (name !== 'puzzle') { fest.stop(); }
   if (name !== 'mbbau' && MB) MB.stop();
+  if (name !== 'fehler' && FS) FS.stop();
   if (name === 'willkommen') willkommen();
 }
 // Übergang: Bild-Kopie liegt fest über allem und fliegt von einer Stelle zur nächsten
@@ -378,7 +380,7 @@ $('#pReset').addEventListener('click', e => {
   if (!b.dataset.sicher) { b.dataset.sicher = 1; b.textContent = 'Wirklich alles zurücksetzen? Nochmal tippen'; clearTimeout(b.t);
     b.t = setTimeout(() => { delete b.dataset.sicher; b.textContent = text; }, 4000); return; }
   clearTimeout(b.t); delete b.dataset.sicher; b.textContent = text;
-  S.done = {}; S.runs = {}; S.album = []; S.mb = { done: {} }; sichern(); startTag = ''; ladeStart(); toast('Fortschritt und Album sind zurückgesetzt.');
+  S.done = {}; S.runs = {}; S.album = []; S.mb = { done: {} }; S.fs = { n: 0, nr: 0 }; sichern(); startTag = ''; ladeStart(); toast('Fortschritt und Album sind zurückgesetzt.');
   info();
 });
 $('#pName').addEventListener('input', e => { S.settings.name = e.target.value.slice(0, 40); sichern(); });
@@ -451,10 +453,13 @@ $('#pEigen').addEventListener('change', async e => {
 // ---------- Magnetbau ----------
 MB = magnetbau({ S, sichern, show, ton });
 
-// ---------- Willkommen: Gruß, Sterne, die beiden Spiele, Weiter-Knöpfe für Angefangenes ----------
+// ---------- Fehlersuche ----------
+FS = fehlersuche({ S, sichern, show, ton });
+
+// ---------- Willkommen: Gruß, Sterne, die drei Spiele, Weiter-Knöpfe für Angefangenes ----------
 function willkommen() {
   $('#wName').textContent = (S.settings.name || '').trim() || 'du';
-  $('#wSterne').textContent = Object.keys(S.done).length + Object.keys((S.mb && S.mb.done) || {}).length;
+  $('#wSterne').textContent = Object.keys(S.done).length + Object.keys((S.mb && S.mb.done) || {}).length + FS.geschafft();
   // Puzzle: das zuletzt gespielte angefangene
   const id = Object.keys(S.runs).filter(k => bild(k)).sort((a, b) => (S.runs[b].t || 0) - (S.runs[a].t || 0))[0], pw = $('#wPzWeiter');
   pw.hidden = !id;
@@ -469,6 +474,7 @@ function willkommen() {
 }
 $('#wPuzzle').addEventListener('click', () => { ladeStart(); show('start'); });
 $('#wMagnet').addEventListener('click', () => MB.wahl());
+$('#wFehler').addEventListener('click', () => FS.start());
 $('#wPzWeiter').addEventListener('click', e => { const id = e.currentTarget.dataset.id, r = S.runs[id];
   if (r && bild(id)) { aktuell = bild(id); spiele(id, r.n, true); } });
 $('#wMbWeiter').addEventListener('click', () => MB.weiter());

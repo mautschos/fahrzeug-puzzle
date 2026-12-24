@@ -282,13 +282,14 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 .gruss{position:absolute;left:0;right:0;top:6cqh;margin:0;text-align:center;font-size:5.4cqw;font-weight:800;letter-spacing:-.01em}
 .sterne{position:absolute;left:3cqw;top:7.4cqh;background:#FFF6D6;border-radius:99px;padding:1cqh 2cqw;font-weight:900;font-size:3cqw;display:flex;gap:.8cqw;align-items:center;font-variant-numeric:tabular-nums}
 .sterne svg{width:3.4cqw;height:3.4cqw;fill:var(--star)}
-.paar{position:absolute;left:7cqw;right:7cqw;top:25cqh;bottom:8cqh;display:grid;grid-template-columns:1fr 1fr;gap:5cqw}
+.paar{position:absolute;left:7cqw;right:7cqw;top:25cqh;bottom:8cqh;display:grid;grid-template-columns:repeat(3,1fr);gap:3cqw}
 .paar>div{position:relative}
 .spiel{position:absolute;inset:0;border-radius:3.4cqw;display:grid;place-items:center;box-shadow:0 1cqw 2.6cqw rgba(31,42,54,.16);transition:transform var(--t-tap)}
 .spiel:active,.weiter:active{transform:scale(.97)}
 .spiel>svg{width:52%;height:52%}
 .spiel.sp{background:var(--accent)}.spiel.sp>svg{fill:#fff;filter:drop-shadow(0 .8cqw 1cqw rgba(0,0,0,.15))}
 .spiel.sm{background:linear-gradient(#E8F3FF,#fff)}.spiel.sm>svg{filter:drop-shadow(0 .8cqw 1cqw rgba(31,42,54,.18))}
+.spiel.sf{background:linear-gradient(#E6F7EC,#fff)}.spiel.sf>svg{fill:none;filter:drop-shadow(0 .8cqw 1cqw rgba(31,42,54,.18))}
 .weiter{position:absolute;right:2cqw;bottom:2cqw;display:flex;align-items:center;gap:1cqw;background:#fff;border-radius:99px;padding:.8cqw;box-shadow:0 .6cqw 1.6cqw rgba(0,0,0,.18);z-index:2;transition:transform var(--t-tap)}
 .weiter[hidden]{display:none}
 .weiter .mini-bild{width:8cqw;height:8cqw;border-radius:50%;overflow:hidden;background-color:var(--soft);position:relative;flex:none}
@@ -304,3 +305,38 @@ button:focus-visible{outline:3px solid #2F6FD3;outline-offset:2px}
 #pEigenListe>.zeile:first-child{border-top:0}
 .zeile.leer{color:var(--mut);font-weight:500;margin:0}
 .zeile.leer[hidden]{display:none}
+
+/* FEHLERSUCHE: zwei Bilder nebeneinander, unten je Fehler eine Lupe. Bildgröße fest aus Breite und Höhe, damit iPad-Safari nichts verzieht. */
+.fs-paar{--b:min(47cqw,calc((100cqh - 15cqh - 17cqh) * 4 / 3));position:absolute;left:0;right:0;top:15cqh;bottom:17cqh;display:flex;justify-content:center;align-items:center;gap:1.6cqw}
+.fs-paar>div{width:var(--b);height:calc((var(--b) - 1.6cqw) * .75 + 1.6cqw);background:var(--card);border-radius:2cqw;padding:.8cqw;box-shadow:var(--sh);cursor:pointer}
+.fs-paar svg{display:block;width:100%;height:100%;border-radius:1.3cqw}
+.fs-lupen{position:absolute;left:0;right:0;bottom:4cqh;height:7cqw;display:flex;justify-content:center;align-items:center;gap:1cqw}
+.fs-lupen i{width:6.6cqw;height:6.6cqw;border-radius:50%;background:#E4E7EB;color:#AEB7C1;display:grid;place-items:center}
+.fs-lupen svg{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.fs-lupen i.da{background:var(--go);color:#fff;animation:fspop .4s var(--spring)}
+#fsWeiter{position:absolute;right:2cqw;bottom:3cqh;width:9cqw;height:9cqw;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;box-shadow:0 .7cqw 1.7cqw rgba(31,174,91,.35);z-index:6}
+#fsWeiter[hidden]{display:none}#fsWeiter:active{transform:scale(var(--press))}
+#fsWeiter svg{width:50%;height:50%;fill:currentColor}
+#fsFx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#fsFx svg{position:absolute;width:5cqw;height:5cqw;fill:var(--star);filter:drop-shadow(0 .2cqw .3cqw rgba(0,0,0,.27))}
+#s-fehler .o,#s-fehler .w{pointer-events:none}
+#s-fehler .ring{fill:none;stroke:#fff;stroke-width:15}#s-fehler .ring.g{stroke:var(--go);stroke-width:8}
+#s-fehler .treffer{transform-box:fill-box;transform-origin:center;animation:fspop .4s var(--spring)}
+@keyframes fspop{from{transform:scale(.4)}}
+#s-fehler .neben{fill:none;stroke:#fff;stroke-width:9;transform-box:fill-box;transform-origin:center;animation:fsweg .5s ease-out forwards}
+@keyframes fsweg{from{transform:scale(.3);opacity:.95}to{transform:none;opacity:0}}
+#s-fehler .tipp{fill:rgba(255,184,0,.33);stroke:var(--star);stroke-width:9;transform-box:fill-box;transform-origin:center;animation:fspuls .8s ease-in-out 3 forwards}
+@keyframes fspuls{0%,100%{transform:scale(.8);opacity:0}50%{transform:scale(1.15);opacity:1}}
+#s-fehler .funke{fill:var(--star);animation:fsfunke .7s ease-out forwards}
+@keyframes fsfunke{0%{transform:translate(0,0) scale(.3)}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.1);opacity:0}}
+#s-fehler .steigt{animation:fssteigt 5s ease-in-out forwards}
+@keyframes fssteigt{0%{transform:translateY(1250px)}28%{transform:translateY(130px)}40%{transform:translateY(190px)}52%{transform:translateY(140px)}66%{transform:translateY(180px)}100%{transform:translateY(1250px)}}
+#s-fehler .rollt{animation:fsrollt 2.4s linear infinite}#s-fehler .rollt.lang{animation-duration:3.6s;animation-direction:reverse}
+@keyframes fsrollt{to{transform:translateX(-800px)}}
+#s-fehler .ente{animation:fsente 5s linear forwards}
+@keyframes fsente{from{transform:translateX(-150px)}to{transform:translateX(1500px)}}
+#s-fehler .wippt{animation:fswippt .9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes fswippt{from{transform:rotate(-9deg) translateY(-12px)}to{transform:rotate(9deg) translateY(16px)}}
+#s-fehler .blase{animation:fsblase 1.8s ease-in infinite}
+@keyframes fsblase{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translateY(-700px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#s-fehler .treffer,#s-fehler .tipp,.fs-lupen i.da{animation:none}}

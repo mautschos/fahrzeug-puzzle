@@ -1,8 +1,8 @@
 // Offline-Speicher: Die App läuft auch ohne Internet (z. B. im Auto).
 // Neue Fassung: VERSION hochzählen. Bilder liegen in einem eigenen Speicher, der bei Updates erhalten bleibt.
-const VERSION = 'fp-0.15.0';
+const VERSION = 'fp-0.16.0';
 const BILDER = 'fp-bilder';
-const KERN = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/puzzle.js', 'js/fest.js', 'js/ton.js', 'js/pdf.js', 'js/magnetbau.js', 'js/mb-render.js', 'js/mb-modelle.js', 'js/mb-vorschau.js', 'js/eigene.js',
+const KERN = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/puzzle.js', 'js/fest.js', 'js/ton.js', 'js/pdf.js', 'js/magnetbau.js', 'js/mb-render.js', 'js/mb-modelle.js', 'js/mb-vorschau.js', 'js/eigene.js', 'js/fehlersuche.js', 'js/fs-szenen.js',
   'manifest.webmanifest', 'bilder/katalog.json', 'bilder/farben.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png'];
 
 self.addEventListener('install', e => {
