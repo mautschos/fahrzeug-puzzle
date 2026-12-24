@@ -375,6 +375,10 @@ with sync_playwright() as pw:
     check("Fehlersuche: Welle auf beiden Bildern, Weiter antippbar", p2.locator("#s-fehler .steigt").count() == 2 and p2.evaluate("(() => { const r = document.getElementById('fsWeiter').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('#fsWeiter'); })()"))
     p2.tap("#fsWeiter"); p2.wait_for_timeout(200)
     check("Fehlersuche: nächstes Bild ohne Reste", p2.locator("#s-fehler .steigt").count() == 0 and not p2.is_visible("#fsWeiter") and p2.locator("#fsLupen .da").count() == 0)
+    # Langsames Netz: vor dem Laden der Bilderliste angetipptes Spiel bleibt offen
+    p2.route("**/katalog.json", lambda r: (time.sleep(1.2), r.continue_()))
+    p2.goto(BASE, wait_until="commit"); p2.wait_for_function("window.FS"); p2.tap("#wFehler"); p2.wait_for_timeout(2500)
+    check("Start: früh angetipptes Spiel bleibt offen", p2.is_visible("#s-fehler")); p2.unroute("**/katalog.json")
     check("Keine Fehler in der Konsole", not errors, "; ".join(errors[:3]))
     browser.close()
 

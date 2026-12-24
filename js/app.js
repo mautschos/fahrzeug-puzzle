@@ -11,7 +11,7 @@ import * as EIGEN from './eigene.js';
 const $ = s => document.querySelector(s);
 const STUFEN = [24, 35, 48, 96, 150];
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.16.0';
+window.APP_VERSION = '0.16.1';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
 const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
@@ -486,6 +486,6 @@ $('#wMbWeiter').addEventListener('click', () => MB.weiter());
   try { FARBE = await (await fetch('bilder/farben.json')).json(); } catch (e) { /* ohne Farben weiter */ }
   schuetze();
   EIGENE = await EIGEN.alle(); eigeneInKatalog();
-  ladeStart(); show('willkommen');
+  ladeStart(); if (!$('#s-willkommen').hidden) show('willkommen');   // wer schon ein Spiel angetippt hat, bleibt dort
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
