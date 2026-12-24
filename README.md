@@ -15,7 +15,7 @@ Updates kommen von selbst: Beim nächsten Öffnen nach einer neuen Fassung lädt
 ## Bedienung
 
 - **Start:** alle Puzzles gemischt zum Durchscrollen, vorne groß das Puzzle des Tages. Oben rechts Album und Zahnrad.
-- **Teile wählen:** Puzzleteil mit der Zahl antippen (12 bis 150), das Raster erscheint auf dem Bild. „Los geht's“ startet, „Weiterpuzzeln“ setzt ein angefangenes Puzzle fort.
+- **Teile wählen:** Puzzleteil mit der Zahl antippen (48, 96 oder 150), das Raster erscheint auf dem Bild. „Los geht's“ startet, „Weiterpuzzeln“ setzt ein angefangenes Puzzle fort.
 - **Puzzle:** Teil in der Leiste kurz festhalten oder schräg zur Seite ziehen, dann aufs Bild legen. Hoch und runter wischen blättert durch die Leiste. Auge: ganzes Bild kurz zeigen, Rahmen: nur Randteile, Glühbirne: Tipp.
 - **Magnetbau:** bunter Würfel oben rechts. 65 Modelle zum Nachbauen mit echten Magnetbausteinen, leichte zuerst. Schritt für Schritt je 1–4 Teile, das nächste Teil blinkt gestrichelt, Modell mit dem Finger drehen. Gebaute Modelle bekommen einen Stern.
 - **Fehlersuche:** Lupe auf dem Startbildschirm. Zwei gezeichnete Bilder vergleichen und die Unterschiede antippen, egal in welchem Bild. Sechs Szenen, jede Runde andere Fehler. Beginnt mit 3 Fehlern und wächst auf 6 und 10 (im Eltern-Bereich fest einstellbar).

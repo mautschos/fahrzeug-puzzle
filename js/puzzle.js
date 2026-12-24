@@ -22,7 +22,7 @@ function nase(R) {
 }
 
 // Raster zur Teilezahl (Bild wird passend zugeschnitten)
-export const GRIDS = { 12: [4, 3], 24: [6, 4], 35: [7, 5], 48: [8, 6], 96: [12, 8], 150: [15, 10] };   // 12 nur noch für alte Spielstände
+export const GRIDS = { 12: [4, 3], 24: [6, 4], 35: [7, 5], 48: [8, 6], 96: [12, 8], 150: [15, 10] };   // 12, 24 und 35 nur noch für alte Spielstände
 
 export class Puzzle {
   constructor(o) {

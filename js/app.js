@@ -9,16 +9,16 @@ import { szene } from './mb-vorschau.js';
 import * as EIGEN from './eigene.js';
 
 const $ = s => document.querySelector(s);
-const STUFEN = [24, 35, 48, 96, 150];
+const STUFEN = [48, 96, 150];   // 24 und 35 seit 0.17.0 nicht mehr wählbar, angefangene laufen weiter
 const KEY = 'fahrzeug-puzzle.v1';
-window.APP_VERSION = '0.16.1';
+window.APP_VERSION = '0.17.0';
 
 // ---------- Speicherstand (nur auf diesem Gerät) ----------
-const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 24 }, done: {}, runs: {}, album: [] }, lade());
+const S = Object.assign({ settings: { name: '', ghost: false, sound: true }, last: { n: 48 }, done: {}, runs: {}, album: [] }, lade());
 function lade() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function sichern() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* voll oder gesperrt: weiter ohne */ } }
 if (!S.ohneGeist) { S.settings.ghost = false; S.ohneGeist = 1; }   // blasses Hintergrundbild ab 0.6 aus
-if (!STUFEN.includes(S.last.n)) S.last.n = 24;
+if (!STUFEN.includes(S.last.n)) S.last.n = 48;
 // Hilfen (Eltern-Bereich): -1 = immer, 0 = aus, sonst so oft je Puzzle; auto = Sekunden bis der Platz leuchtet (0 = aus)
 const HILFEN = { eye: -1, hint: -1, edge: true, grid: true, auto: 20, hand: true, daneben: false, fs: 0 };
 S.settings.hilfen = Object.assign({}, HILFEN, S.settings.hilfen || {});
@@ -122,7 +122,7 @@ function ladeStart() {
 
 // ---------- Teile wählen ----------
 // Antippen wählt die Teilezahl (Raster erscheint auf dem Bild). Start über „Los geht's“, das Bild oder ein zweites Antippen.
-let wahl = 24;
+let wahl = 48;
 function waehle(id, von) {
   const b = bild(id); aktuell = b; wahl = S.last.n;
   $('#selImg').src = b.klein || b.datei; $('#selPic').style.backgroundColor = FARBE[id] || '';
@@ -194,7 +194,7 @@ async function spiele(id, n, weiter, von) {
   if (!run) { run = { n, seed: (Date.now() ^ hash(id)) & 0xffffff, state: null }; }   // erst beim ersten Zug speichern
   if (!run.used) run.used = { eye: 0, hint: 0 };
   aktRun = run; knoepfe();
-  S.last.n = run.n; sichern();
+  if (STUFEN.includes(run.n)) S.last.n = run.n; sichern();
   show('puzzle'); $('#s-puzzle').classList.add('laedt');
   if (k) blende('select', 'puzzle', 260);
   zeigeGrid(); $('#bEdge').classList.remove('on'); $('#progFill').style.width = '0';

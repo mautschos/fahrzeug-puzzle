@@ -79,15 +79,15 @@ with sync_playwright() as pw:
 
     # Bild -> Teile wählen
     page.tap("#feed .tile:nth-child(2)"); page.wait_for_timeout(250)
-    check("Teile wählen: 5 Stufen mit Zahl", page.evaluate("[...document.querySelectorAll('#selOpts .pz b')].map(e => e.textContent).join()") == "24,35,48,96,150")
-    page.tap("#selOpts .pz:nth-child(3)"); page.wait_for_timeout(250)
+    check("Teile wählen: 3 Stufen mit Zahl", page.evaluate("[...document.querySelectorAll('#selOpts .pz b')].map(e => e.textContent).join()") == "48,96,150")
+    page.tap("#selOpts .pz:nth-child(2)"); page.wait_for_timeout(250)
     px = page.evaluate("""() => { const c = document.getElementById('selGrid'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; }""")
-    check("Teile wählen: Raster auf dem Bild", px > 1000 and page.is_visible("#s-select") and page.is_visible("#selOpts .pz.on"), f"{px} Pixel, 48er gewählt")
+    check("Teile wählen: Raster auf dem Bild", px > 1000 and page.is_visible("#s-select") and page.is_visible("#selOpts .pz.on"), f"{px} Pixel, 96er gewählt")
     page.screenshot(path=str(OUT / "a2_teile.png"))
 
-    # 24 Teile, 3 legen, nach Hause, weiterpuzzeln
+    # 48 Teile, 3 legen, nach Hause, weiterpuzzeln
     page.tap("#selOpts .pz:nth-child(1)"); page.tap("#bGo"); page.wait_for_timeout(600)
-    check("Puzzle mit 24 Teilen", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24)
+    check("Puzzle mit 48 Teilen", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 48)
     solve(page, 3)
     check("3 Teile eingerastet", page.evaluate("document.querySelectorAll('.pc.placed').length") == 3)
     page.screenshot(path=str(OUT / "a3_puzzle.png"))
@@ -112,7 +112,7 @@ with sync_playwright() as pw:
     page.tap("#bEdge"); page.wait_for_timeout(200)
     n_edge = page.evaluate("document.querySelectorAll('#trayScroll .pc').length")
     page.tap("#bEdge"); page.wait_for_timeout(200)
-    check("Randteile-Filter", 0 < n_edge < 21, f"{n_edge} Randteile in der Leiste")
+    check("Randteile-Filter", 0 < n_edge < 25, f"{n_edge} Randteile in der Leiste")
     page.tap("#bHint"); page.wait_for_timeout(300)
     check("Tipp leuchtet", page.evaluate("document.getElementById('glow').classList.contains('on')"))
 
@@ -131,7 +131,7 @@ with sync_playwright() as pw:
     page.tap("#bAlbum"); page.wait_for_timeout(200)
     check("Album enthält das Puzzle", page.evaluate("document.querySelectorAll('#albumGrid .tile.geschafft').length") == 1)
     check("Garage: fehlende Bilder als Umrisse", page.evaluate("document.querySelectorAll('#albumGrid .tile.offen').length") == nk - 1)
-    check("Garage: Teilezahl am geschafften Bild", page.evaluate("document.querySelector('#albumGrid .tile.geschafft .zahl').textContent") == "24")
+    check("Garage: Teilezahl am geschafften Bild", page.evaluate("document.querySelector('#albumGrid .tile.geschafft .zahl').textContent") == "48")
     page.tap("#albumGrid .tile.geschafft"); page.wait_for_timeout(300)
     hold(page, "#bAlbumPrint")
     page.wait_for_selector("#pShare:not([disabled])", timeout=8000)
@@ -148,7 +148,7 @@ with sync_playwright() as pw:
     # Mehrfachtippen auf Start erzeugt nur ein Puzzle
     page.tap("#feed .tile:nth-child(5)"); page.wait_for_timeout(200); page.tap("#selOpts .pz:nth-child(1)")
     page.evaluate("() => { const b = document.getElementById('bGo'); b.click(); b.click(); b.click(); }"); page.wait_for_timeout(1200)
-    check("Dreifach-Tipp: genau ein Puzzle", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24)
+    check("Dreifach-Tipp: genau ein Puzzle", page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 48)
     page.tap("#bHome"); page.wait_for_timeout(200)
 
     # 150 Teile: Aufbauzeit
@@ -284,7 +284,7 @@ with sync_playwright() as pw:
     page.click("#s-parents [data-go=willkommen]"); page.tap("#wPuzzle"); page.wait_for_timeout(300)
     check("Eigene Bilder: Kachel im Start", page.locator("#feed .tile").count() == nkat + 1 and page.is_visible("#feed .tile[data-id^=eigen-] img"))
     page.tap("#feed .tile[data-id^=eigen-]"); page.wait_for_timeout(300); page.tap("#bGo"); page.wait_for_timeout(1200)
-    check("Eigene Bilder: lässt sich puzzeln", page.is_visible("#s-puzzle") and page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") >= 24)
+    check("Eigene Bilder: lässt sich puzzeln", page.is_visible("#s-puzzle") and page.evaluate("document.querySelectorAll('#s-puzzle .pc').length") >= 48)
     page.tap("#bHome"); page.wait_for_timeout(300)
     page.goto(BASE, wait_until="networkidle"); page.wait_for_timeout(500); page.tap("#wPuzzle"); page.wait_for_timeout(300)
     check("Eigene Bilder: nach Neuladen noch da", page.locator("#feed .tile[data-id^=eigen-]").count() == 1)
@@ -310,10 +310,10 @@ with sync_playwright() as pw:
     p2.wait_for_timeout(700)
     check("Übergang: danach Auswahl sauber", p2.evaluate("!document.querySelector('.klon') && document.getElementById('s-start').hidden && getComputedStyle(document.getElementById('selImg')).opacity === '1'"))
     p2.evaluate("document.querySelector('#selOpts .pz:nth-child(2)').click()"); p2.wait_for_timeout(100); p2.tap("#bGo"); p2.wait_for_timeout(700)
-    check("Übergang: 35 Teile, Einstieg läuft", p2.evaluate("document.querySelectorAll('#s-puzzle .pc').length === 35 && document.getElementById('s-puzzle').classList.contains('intro')"))
+    check("Übergang: 96 Teile, Einstieg läuft", p2.evaluate("document.querySelectorAll('#s-puzzle .pc').length === 96 && document.getElementById('s-puzzle').classList.contains('intro')"))
     p2.wait_for_timeout(2600)
     check("Übergang: fertig, Teile in der Leiste, bedienbar", p2.evaluate("""!document.getElementById('s-puzzle').classList.contains('intro') && !document.querySelector('.klon')
-        && document.getElementById('s-select').hidden && document.querySelectorAll('#trayScroll .pc').length === 35
+        && document.getElementById('s-select').hidden && document.querySelectorAll('#trayScroll .pc').length === 96
         && [...document.querySelectorAll('#trayScroll .pc')].every(e => e.style.visibility === '' && e.getAnimations().every(a => a.id === 'wig'))"""))
     p2.wait_for_timeout(700)
     check("Erstes Puzzle: Hand zeigt, wie es geht", p2.evaluate("!!document.querySelector('#s-puzzle .hand')"))
@@ -375,6 +375,10 @@ with sync_playwright() as pw:
     check("Fehlersuche: Welle auf beiden Bildern, Weiter antippbar", p2.locator("#s-fehler .steigt").count() == 2 and p2.evaluate("(() => { const r = document.getElementById('fsWeiter').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('#fsWeiter'); })()"))
     p2.tap("#fsWeiter"); p2.wait_for_timeout(200)
     check("Fehlersuche: nächstes Bild ohne Reste", p2.locator("#s-fehler .steigt").count() == 0 and not p2.is_visible("#fsWeiter") and p2.locator("#fsLupen .da").count() == 0)
+    # Alter Spielstand mit 24 Teilen: läuft weiter, das nächste Puzzle hat aber wieder eine wählbare Teilezahl
+    p2.evaluate("(() => { const k = 'fahrzeug-puzzle.v1', s = JSON.parse(localStorage.getItem(k)); s.runs = { 'autos-04': { n: 24, seed: 5, state: null, t: Date.now() } }; s.last = { n: 24 }; localStorage.setItem(k, JSON.stringify(s)); })()")
+    p2.goto(BASE, wait_until="networkidle"); p2.wait_for_timeout(300); p2.tap("#wPzWeiter"); p2.wait_for_timeout(1500)
+    check("Alter Stand mit 24 Teilen läuft weiter", p2.evaluate("document.querySelectorAll('#s-puzzle .pc').length") == 24 and p2.evaluate("JSON.parse(localStorage.getItem('fahrzeug-puzzle.v1')).last.n") == 48)
     # Langsames Netz: vor dem Laden der Bilderliste angetipptes Spiel bleibt offen
     p2.route("**/katalog.json", lambda r: (time.sleep(1.2), r.continue_()))
     p2.goto(BASE, wait_until="commit"); p2.wait_for_function("window.FS"); p2.tap("#wFehler"); p2.wait_for_timeout(2500)
